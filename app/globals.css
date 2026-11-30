@@ -3210,3 +3210,265 @@ main.bg-\[\#0D1117\] {
     margin-block: 14px 16px;
   }
 }
+
+/* Mobile-only homepage refinements */
+@media (max-width: 520px) {
+  .mt-homepage .mt-services-equal-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: 44px;
+    gap: 7px;
+  }
+
+  .mt-homepage .mt-services-equal-row .mt-home-glass-pill {
+    padding-inline: 5px;
+  }
+
+  .mt-homepage .mt-home-glass-pill > span:not([aria-hidden]) {
+    font-size: clamp(10px, 2.65vw, 12px);
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+
+  .mt-homepage .mt-scroll-services {
+    border-bottom: 0;
+  }
+
+  .mt-homepage section[aria-labelledby="home-interlude-heading"] {
+    margin-top: -4px;
+    border-top: 0;
+  }
+
+  .mt-homepage section[aria-labelledby="home-interlude-heading"] img {
+    transform: scale(1.025);
+  }
+}
+
+/* Mobile hero and service overlay */
+@media (max-width: 520px) {
+  .mt-homepage .mt-scroll-hero {
+    padding-bottom: calc(
+      clamp(44px, 9svh, 76px) +
+      clamp(76px, 21svh, 160px)
+    );
+  }
+
+  .mt-homepage .mt-scroll-services {
+    overflow: visible;
+  }
+
+  .mt-homepage .mt-services-equal-row {
+    grid-auto-rows: 34px;
+    gap: 7px;
+    margin-top: -97px;
+    z-index: 20;
+  }
+
+  .mt-homepage .mt-services-equal-row .mt-home-glass-pill {
+    min-height: 34px !important;
+    height: 34px !important;
+    padding-block: 0 !important;
+  }
+}
+
+/* Mobile hero final alignment */
+@media (max-width: 520px) {
+  .mt-homepage .mt-scroll-hero {
+    padding-bottom: calc(
+      clamp(44px, 9svh, 76px) +
+      clamp(76px, 21svh, 160px) - 52px
+    );
+  }
+
+  .mt-homepage .mt-hero-camera-copy p {
+    padding-top: 68px;
+  }
+
+  .mt-homepage .mt-services-equal-row .mt-home-glass-pill {
+    background: rgba(22,35,39,.18) !important;
+    border: 1px solid rgba(255,255,255,.24) !important;
+    box-shadow: none !important;
+    backdrop-filter: blur(4px) !important;
+  }
+
+  .mt-homepage .mt-services-equal-row .mt-home-glass-pill:is(:hover, [aria-expanded="true"]) {
+    background: rgba(22,35,39,.28) !important;
+  }
+
+  .mt-homepage .mt-home-glass-pill > span:not([aria-hidden]) {
+    font-size: clamp(10px, 2.45vw, 11px);
+    letter-spacing: .025em;
+  }
+
+  .mt-homepage .mt-scroll-services #mt-services-led-slot {
+    margin-top: 24px;
+  }
+
+  .mt-homepage .mt-scroll-services {
+    padding-bottom: 16px;
+  }
+}
+
+
+/* Mobile synchronized hero separator */
+@media (max-width: 520px) {
+  .mt-homepage [data-hero-reveal="divider"] {
+    opacity: var(--mt-mobile-divider-opacity, 0) !important;
+  }
+
+  .mt-homepage [data-hero-reveal="description"],
+  .mt-homepage [data-hero-reveal="ctas"] {
+    position: relative;
+    top: 20px;
+  }
+}
+
+@media (max-width: 520px) and (prefers-reduced-motion: reduce) {
+  .mt-homepage [data-hero-reveal="divider"] {
+    opacity: 1 !important;
+  }
+}
+
+/* Final mobile homepage polish */
+@media (max-width: 520px) {
+
+  /* Minimal golden separator */
+  .mt-homepage [data-hero-reveal="divider"] {
+    position: relative;
+    top: -14px;
+    width: clamp(10.6rem, 53.5vw, 12.75rem);
+    align-self: flex-start;
+    margin-left: 0;
+  }
+
+  .mt-homepage [data-hero-reveal="divider"] > div {
+    visibility: hidden;
+  }
+
+  .mt-homepage [data-hero-reveal="divider"]::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: 50%;
+    height: 1px;
+    background: rgba(212, 189, 148, .75);
+  }
+
+  /* Match Discover Journeys */
+  .mt-home-nav .mt-nav-plan-cta.w-full {
+    background: rgba(22, 35, 39, .42) !important;
+    border: 1px solid rgba(255, 255, 255, .24) !important;
+    border-radius: 9999px !important;
+    color: #fffaf2 !important;
+    width: fit-content !important;
+    justify-content: center !important;
+    padding: 10px 20px !important;
+    gap: 10px !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    letter-spacing: .12em !important;
+    text-transform: uppercase !important;
+    text-shadow: none !important;
+    box-shadow: 0 4px 14px rgba(0,0,0,.10) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+  }
+
+  .mt-home-nav .mt-nav-plan-cta.w-full:hover {
+    background: rgba(22,35,39,.55) !important;
+    border-color: rgba(255,255,255,.38) !important;
+    color: #ffffff !important;
+  }
+}
+
+/* Compact right-aligned mobile navigation */
+@media (max-width: 520px) {
+  .mt-home-nav > div:has(> div > .mt-nav-link) {
+    width: min(100%, max(50%, 210px));
+    margin-left: auto;
+    margin-right: 0;
+    border-radius: 0 0 0 16px;
+  }
+
+  .mt-home-nav > div:has(> div > .mt-nav-link) > div {
+    padding: 12px;
+    gap: 3px;
+  }
+
+  .mt-home-nav .mt-nav-link {
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    letter-spacing: .08em !important;
+    padding-inline: 10px;
+    min-height: 44px;
+  }
+
+  .mt-home-nav .mt-nav-plan-cta.w-full {
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    letter-spacing: .08em !important;
+    padding: 10px !important;
+    gap: 8px !important;
+    max-width: 100%;
+    white-space: nowrap;
+    min-height: 44px;
+  }
+}
+
+
+/* Classic mobile navigation */
+@media (max-width: 520px) {
+  .mt-home-nav [data-mt-mobile-menu] {
+    background: rgba(7,22,25,.51) !important;
+    backdrop-filter: blur(3px) !important;
+    -webkit-backdrop-filter: blur(3px) !important;
+  }
+
+  .mt-home-nav .mt-nav-plan-cta.w-full {
+    min-height: 36px !important;
+    padding-block: 6px !important;
+    line-height: 1.2 !important;
+  }
+
+  .mt-homepage [data-hero-reveal="divider"] {
+    visibility: hidden !important;
+  }
+
+  .mt-homepage [data-hero-reveal="divider"]::after {
+    content: none !important;
+  }
+}
+
+/* Floating glass mobile navigation */
+@media (max-width: 520px) {
+  .mt-home-nav [data-mt-mobile-menu] {
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .mt-home-nav [data-mt-mobile-menu] > div {
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .mt-home-nav [data-mt-mobile-menu] .mt-nav-link,
+  .mt-home-nav [data-mt-mobile-menu] .mt-nav-plan-cta.w-full {
+    width: 100% !important;
+    min-height: 36px !important;
+    padding: 8px 12px !important;
+    margin: 0 !important;
+    border: 1px solid rgba(255,255,255,.24) !important;
+    border-radius: 9999px !important;
+    background: rgba(22,35,39,.42) !important;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    color: #fffaf2 !important;
+    font-size: 11px !important;
+    font-weight: 500 !important;
+    letter-spacing: .08em !important;
+    justify-content: space-between !important;
+    text-transform: uppercase;
+  }
+}

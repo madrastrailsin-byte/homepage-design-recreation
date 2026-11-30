@@ -20,6 +20,34 @@ const navItems = [
 
 export default function Navigation({ isHome = false }: { isHome?: boolean }) {
   const [isOpen, setIsOpen] = useState(false)
+
+  const [isPhone, setIsPhone] = useState(false)
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 520px)')
+    const update = () => setIsPhone(mq.matches)
+    update()
+    mq.addEventListener('change', update)
+    return () => mq.removeEventListener('change', update)
+  }, [])
+
+  useEffect(() => {
+    if (!isHome || !isPhone || !isOpen) return
+
+    const dismiss = (event: PointerEvent) => {
+      const target = event.target
+      if (!(target instanceof Element)) return
+      if (target.closest(
+        '.mt-home-nav [data-mt-mobile-menu], .mt-home-nav button[aria-expanded]'
+      )) return
+      setIsOpen(false)
+    }
+
+    document.addEventListener('pointerdown', dismiss)
+    return () => document.removeEventListener('pointerdown', dismiss)
+  }, [isHome, isPhone, isOpen])
+
+
   const { theme, toggleTheme } = useTheme()
   const [isScrolled, setIsScrolled] = useState(false)
   const [logoPulse, setLogoPulse] = useState(false)
@@ -280,6 +308,7 @@ export default function Navigation({ isHome = false }: { isHome?: boolean }) {
             animate={{ opacity: 1, y: 0 }}
             exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
             transition={{ duration: prefersReducedMotion ? 0 : 0.35, ease: [0.22, 1, 0.36, 1] }}
+            data-mt-mobile-menu="true"
             className="border-t border-[var(--mt-border)] bg-[var(--mt-nav-bg)] backdrop-blur-2xl lg:hidden"
           >
             <div className="flex flex-col gap-1 px-5 py-5">

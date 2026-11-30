@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import StoryCarousel from './preview/StoryCarousel'
+import StoryPresentation from './StoryPresentation'
 
 export const metadata: Metadata = {
   title: 'Our Story | MadrasTrails',
@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 }
 
 export default function OurStory() {
-  return <StoryCarousel />
+  return <StoryPresentation />
 }

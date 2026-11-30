@@ -719,3 +719,130 @@
 .panel[data-backdrop] {
   --forex-backdrop: url('/images/homepage/forex-bg.png');
 }
+
+/* Keep all quote data visible in two compact columns on phones. */
+@media (max-width: 520px) {
+  .section {
+    padding: .8rem var(--mt-home-mobile-gutter) 0;
+  }
+
+  .panel {
+    padding: .7rem;
+  }
+
+  .header {
+    gap: .5rem;
+    margin-bottom: .65rem;
+  }
+
+  .statusGroup {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .clock {
+    order: 0;
+    flex: none;
+    gap: .1rem;
+    padding: .3rem .5rem;
+  }
+
+  .clockTime {
+    gap: .25rem;
+  }
+
+  .clockTime .clockDigits {
+    font-size: .95rem;
+  }
+
+  .clockDate {
+    font-size: .62rem;
+  }
+
+  .feed {
+    white-space: normal;
+    line-height: 1.35;
+  }
+
+  .dot {
+    flex: 0 0 5px;
+  }
+
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .45rem;
+  }
+
+  .grid .card {
+    min-height: 0;
+    padding: .5rem;
+    border-radius: .75rem;
+    backdrop-filter: none;
+    background: rgba(5, 29, 36, .88);
+  }
+
+  .currency {
+    gap: .1rem;
+    padding-right: 0;
+  }
+
+  .code {
+    padding-right: 1.45rem;
+    font-size: .84rem;
+  }
+
+  .pair {
+    font-size: .62rem;
+  }
+
+  .flag {
+    top: .45rem;
+    right: .45rem;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .name {
+    font-size: .72rem;
+    line-height: 1.2;
+  }
+
+  .conversion,
+  .change,
+  .date {
+    margin-top: .18rem;
+  }
+
+  .conversion {
+    gap: .2rem;
+  }
+
+  .unit,
+  .comparison,
+  .date {
+    font-size: .66rem;
+  }
+
+  .value {
+    font-size: 1.18rem;
+    line-height: 1.2;
+  }
+
+  .change {
+    gap: .12rem .2rem;
+    font-size: .68rem;
+    line-height: 1.25;
+  }
+
+  .comparison {
+    flex-basis: auto;
+  }
+
+  .footer {
+    margin-top: .5rem;
+    padding-top: .4rem;
+    font-size: .72rem;
+  }
+}

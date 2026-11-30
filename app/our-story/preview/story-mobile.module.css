@@ -1,0 +1,610 @@
+
+/* Independent mobile editorial composition */
+
+.stage {
+  height: max(100svh, 780px);
+  --angle: 0deg;
+  --footer-inset: max(18px, env(safe-area-inset-bottom));
+}
+
+.stage .panels {
+  inset: 0;
+  transition: transform 650ms cubic-bezier(.22,.75,.18,1);
+  touch-action: pan-y;
+}
+
+.stage .panels .panel[data-active] {
+  flex: 0 0 100%;
+  min-width: 100%;
+}
+
+.stage .panel .artboard {
+  transform: none;
+}
+
+.stage .header {
+  left: 5%;
+  right: 5%;
+  gap: 10px;
+}
+
+.stage[data-opening='false'] .storyLink,
+.stage[data-opening='false'] .approvedHome {
+  font-family: 'Cinzel Story Mobile', Georgia, serif;
+}
+
+.stage[data-opening='false'] .approvedHome {
+  border-color: #fff1db9c;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+/* Opening editorial cover */
+
+.stage .opening .artboard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: clamp(253px, 32svh, 323px) 8% 24px;
+}
+
+.stage .opening.panel[data-active='true'] .display {
+  top: 11%;
+  left: 6%;
+  width: 88%;
+  height: 19%;
+}
+
+.stage .opening .station {
+  right: -16%;
+  width: 125%;
+  height: 57%;
+}
+
+.stage .openingIntro {
+  position: relative;
+  top: auto;
+  left: auto;
+  width: 100%;
+}
+
+.stage .openingLead {
+  max-width: 92%;
+  font-size: clamp(23px, 6.2vw, 32px);
+  text-wrap: pretty;
+}
+
+.stage .openingSummary {
+  max-width: 94%;
+  margin-top: 22px;
+  font-size: clamp(15px, 4.1vw, 19px);
+  line-height: 1.24;
+}
+
+.stage .openingMotto {
+  max-width: 100%;
+  margin-top: 22px;
+  font-size: clamp(24px, 8.2vw, 42px);
+  line-height: 1.08;
+}
+
+.stage .openingMotto span {
+  display: block;
+}
+
+.stage .openingAside {
+  display: contents;
+  animation: none !important;
+}
+
+.stage .openingDate {
+  position: absolute;
+  z-index: 4;
+  top: 30%;
+  left: 61%;
+  right: 8%;
+  font-size: 16px;
+}
+
+.stage .openingStatement {
+  position: relative;
+  z-index: 4;
+  margin-top: 23px;
+  font: 700 clamp(38px, min(13.3vw, max(50px, 6.6svh)), 69px)/.88 'Barlow Condensed Story', Impact, sans-serif;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+
+.stage .openingStatement::after,
+.stage .openingSummary::before,
+.stage .openingSummary::after,
+.stage .openingDate::before,
+.stage .openingDate::after {
+  content: none;
+}
+
+.coverLead {
+  position: relative;
+}
+
+.coverQr {
+  position: absolute;
+  right: 0;
+  bottom: -4px;
+  display: block;
+  width: 65px;
+  height: 65px;
+  border-radius: 1px 1px 0 0;
+  background: #f6efdc;
+  box-shadow: 0 0 0 1px #e8d6a8, 0 2px 5px #081d2650;
+}
+
+.coverQr img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: multiply;
+}
+
+.coverQrCaption {
+  position: absolute;
+  top: 100%;
+  inset-inline: 0;
+  padding: 1px 0 3px;
+  border-radius: 0 0 1px 1px;
+  background: #f6efdc;
+  color: #453a2c;
+  font: 700 7px/1 'Barlow Condensed Story', Impact, sans-serif;
+  letter-spacing: .09em;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 1px #e8d6a8, 1px 0 #e8d6a8, -1px 0 #e8d6a8;
+}
+
+.stage .opening .meet {
+  position: absolute;
+  right: 5%;
+  bottom: calc(var(--footer-inset) + 12px);
+  left: auto;
+  width: max-content;
+  margin: 0;
+  padding-inline: clamp(7px, 2.2vw, 12px);
+  font-size: clamp(14px, 4.4vw, 20px);
+}
+
+/* Full-width individual profiles */
+
+@font-face {
+  font-family: 'Allura Story Mobile';
+  src: url('./mobile-fonts/Allura-Regular.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Cinzel Story Mobile';
+  src: url('./mobile-fonts/Cinzel-Regular.otf') format('opentype');
+  font-display: swap;
+}
+
+.stage[data-turn] .panels {
+  transition: none;
+}
+
+.stage[data-turn] .panel:not(.opening)[data-active='true'] .artboard {
+  animation: chapterTurn 680ms cubic-bezier(.23,.74,.25,1) both;
+}
+
+.stage[data-turn='backward'] {
+  --page-edge: right;
+  --page-direction: -1;
+}
+
+.stage[data-turn='forward'] {
+  --page-edge: left;
+  --page-direction: 1;
+}
+
+@keyframes chapterTurn {
+  from {
+    transform: perspective(1000px) translateX(calc(var(--page-direction) * 6%))
+      rotateY(calc(var(--page-direction) * 12deg));
+    transform-origin: var(--page-edge);
+    filter: brightness(.68);
+    opacity: .6;
+  }
+
+  to {
+    transform: none;
+    transform-origin: var(--page-edge);
+    filter: brightness(1);
+    opacity: 1;
+  }
+}
+
+.stage .panel:not(.opening) .artboard {
+  display: grid;
+  grid-template-rows: auto clamp(137px, 41vw, 213px) minmax(0, 1fr);
+  padding-top: clamp(74px, 10svh, 98px);
+}
+
+.stage .panel:not(.opening) .artboard::before {
+  background-image: radial-gradient(ellipse at 74% 67%, var(--light), transparent 57%),
+    linear-gradient(153deg, var(--floor), var(--shadow) 50%, var(--base));
+}
+
+.stage .panel:not(.opening) .copy {
+  position: relative;
+  inset: auto;
+  margin-inline: 6%;
+  padding-bottom: 10px;
+}
+
+.stage .panel:not(.opening) .role {
+  font: normal 400 clamp(33px, 10.5vw, 56px)/1.03 'Allura Story Mobile', cursive;
+  font-synthesis: none;
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+
+.stage .panel:not(.opening) .role::after {
+  content: none;
+}
+
+.stage .panel:not(.opening) .bio {
+  margin-top: .37em;
+  max-width: 100%;
+  font: italic 400 clamp(13px, 3.49vw, 17px)/1.42 Georgia, serif;
+  text-wrap: pretty;
+}
+
+.stage .panel:not(.opening) .role,
+.stage .panel:not(.opening) .bio {
+  animation: none;
+}
+
+.stage .panel:not(.opening)[data-active] .display {
+  position: relative;
+  grid-area: 2 / 1;
+  inset: auto;
+  width: 94%;
+  height: 100%;
+  margin-inline: 3%;
+  transform: none;
+}
+
+.portraitScene {
+  position: relative;
+  z-index: 2;
+  grid-area: 2 / 1 / 4;
+  min-height: 0;
+}
+
+.portraitNote {
+  position: absolute;
+  z-index: 3;
+  top: clamp(156px, 46vw, 239px);
+  left: 5%;
+  width: 34%;
+  margin: 0;
+  color: #fff1db;
+  font: 400 clamp(13px, 4vw, 20px)/1.12 'Cinzel Story Mobile', Georgia, serif;
+  text-wrap: pretty;
+  text-align: left;
+  text-shadow: 0 1px 6px var(--floor), 0 1px 12px var(--floor);
+}
+
+.portraitNote > span {
+  display: block;
+  margin-bottom: .3em;
+  font-size: .65em;
+  letter-spacing: .19em;
+}
+
+.stage .panel:not(.opening)[data-active] .figure {
+  top: clamp(56px, 17vw, 90px);
+  right: -10%;
+  bottom: 0;
+  left: auto;
+  width: 93%;
+  height: calc(96% - clamp(56px, 17vw, 90px));
+  object-fit: cover;
+  object-position: center top;
+  transform: none;
+  mask-image: linear-gradient(#000 81%, transparent 100%),
+    linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+  mask-composite: intersect;
+}
+
+.stage .panel:not(.opening) .landmark {
+  z-index: 0;
+  bottom: 0;
+  height: 50%;
+  mask-image: linear-gradient(transparent, #000 42%);
+}
+
+.stage .panel:not(.opening) .ground {
+  z-index: 1;
+  pointer-events: none;
+}
+
+.profileNav {
+  position: absolute;
+  z-index: 8;
+  right: 5%;
+  bottom: var(--footer-inset);
+  left: 5%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  color: #fff1db;
+}
+
+.profileNav button {
+  min-height: 44px;
+  color: inherit;
+  cursor: pointer;
+}
+
+.profileNav button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.chapterPrevious {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: 400 clamp(9px, 2.5vw, 12px)/1 'Cinzel Story Mobile', Georgia, serif;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 6px #201825;
+}
+
+.chapterPrevious > span {
+  font: 400 20px/1 Georgia, serif;
+}
+
+.chapterNext {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  width: 42%;
+  min-width: 124px;
+  height: clamp(52px, 14.4vw, 75px);
+  overflow: hidden;
+  border: 1px solid #fff1db66;
+  border-radius: clamp(10px, 3vw, 16px);
+  background: var(--shadow);
+  text-align: left;
+}
+
+.previewArt,
+.previewArt::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+}
+
+.previewArt {
+  scale: 1.05;
+  filter: blur(1px);
+}
+
+.previewArt::after {
+  content: '';
+  background: linear-gradient(90deg, var(--floor) 4%, transparent 93%);
+  opacity: .96;
+}
+
+.previewArt img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 65%;
+}
+
+.previewArt img:first-child {
+  opacity: .73;
+  mix-blend-mode: luminosity;
+}
+
+.previewArt img:last-child {
+  right: -8%;
+  width: 58%;
+  object-position: center 12%;
+}
+
+.previewCopy {
+  padding-inline: 9%;
+  text-shadow: 0 1px 6px #170c13;
+}
+
+.chapterLabel {
+  display: block;
+  font: 400 9px/1.2 'Cinzel Story Mobile', Georgia, serif;
+  letter-spacing: .26em;
+}
+
+.chapterName {
+  display: flex;
+  align-items: center;
+  gap: .22em;
+  font: 400 clamp(24px, 6.9vw, 38px)/1 'Allura Story Mobile', cursive;
+}
+
+.chapterName > span {
+  font: 400 .66em/1 Georgia, serif;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage .panels {
+    transition: none;
+  }
+
+  .stage[data-turn] .panel:not(.opening)[data-active='true'] .artboard {
+    animation: none;
+  }
+}
+
+
+/* Match homepage hero description typography */
+.stage .panel:not(.opening) .bio {
+  font-family: var(--mt-font-body);
+  font-weight: var(--mt-body-weight);
+  letter-spacing: var(--mt-body-tracking);
+  font-style: normal;
+}
+
+
+.stage .panel:not(.opening)[data-active] .display {
+  translate: 0 12px;
+}
+
+
+@font-face {
+  font-family: 'Midate Story Mobile';
+  src: url('/fonts/our-story/Midate.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Royalty Free Story Mobile';
+  src: url('/fonts/our-story/Royalty Free.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+.stage .panel:not(.opening) .role {
+  font-family: 'Midate Story Mobile', cursive;
+  font-style: normal;
+  line-height: 1.15;
+}
+
+.chapterNext {
+  width: 16.8%;
+  min-width: 64px;
+  height: clamp(24px, 5.76vw, 30px);
+  border-radius: 6px;
+  justify-content: center;
+}
+
+.previewArt img:last-child {
+  right: 0;
+  width: 100%;
+  object-position: center 65%;
+}
+
+.previewCopy {
+  padding-inline: 5px;
+}
+
+.chapterName {
+  font-family: 'Royalty Free Story Mobile', cursive;
+  font-size: clamp(15px, 4vw, 21px);
+  font-style: normal;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+
+.stage .panel:not(.opening) .role {
+  font-family: 'Cinzel Story Mobile', Georgia, serif;
+  font-size: clamp(19px, 5.6vw, 30px);
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1.25;
+}
+
+.chapterName {
+  font-family: var(--mt-font-display, var(--font-cormorant-garamond, Georgia)), serif;
+  font-style: normal;
+}
+
+.chapterPrevious {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.chapterPrevious > span {
+  font-size: 22px;
+}
+
+.chapterNext {
+  background: color-mix(in srgb, var(--shadow) 40%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-color: #fff1db40;
+}
+
+.previewArt {
+  opacity: .35;
+  filter: blur(4px);
+}
+
+
+/* Miniature magazine chapter cover */
+
+.chapterNext .previewArt {
+  opacity: .85;
+  filter: blur(.4px);
+}
+
+.chapterNext .previewArt img:first-child {
+  width: 100%;
+  opacity: .65;
+}
+
+.chapterNext .previewArt img:last-child {
+  right: -5%;
+  width: 65%;
+  object-position: center 12%;
+  opacity: 1;
+}
+
+.chapterNext .previewArt::after {
+  background: linear-gradient(90deg, var(--shadow) 5%, transparent 100%);
+  opacity: .45;
+}
+
+.chapterName {
+  font-family: 'Barlow Condensed Story', Impact, sans-serif;
+  font-size: clamp(13px, 3.8vw, 20px);
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  text-shadow: 0 1px 4px #0009;
+}
+
+
+.chapterName {
+  font-family: var(--mt-font-ui);
+  font-weight: 500;
+  letter-spacing: .12em;
+  font-style: normal;
+  text-transform: uppercase;
+}
+
+
+.chapterNext .previewCopy {
+  display: none;
+}
+
+
+/* Restore original smooth chapter transition */
+@media (prefers-reduced-motion: no-preference) {
+  .stage .panels,
+  .stage[data-turn] .panels {
+    transition: transform 900ms cubic-bezier(.22,.75,.18,1);
+  }
+
+  .stage[data-turn] .panel:not(.opening)[data-active='true'] .artboard {
+    animation: none;
+  }
+}

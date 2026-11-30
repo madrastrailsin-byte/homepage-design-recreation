@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers'
 import type { Metadata, Viewport } from 'next'
-import { Catamaran, Cormorant_Garamond, Satisfy } from 'next/font/google'
+import { Catamaran, Satisfy } from 'next/font/google'
 import localFont from 'next/font/local'
 import './globals.css'
 import { ThemeProvider } from '@/components/theme/ThemeProvider'
@@ -13,11 +13,13 @@ const catamaran = Catamaran({
   display: 'swap',
 })
 
-const cormorantGaramond = Cormorant_Garamond({
+const cormorantGaramond = localFont({
+  src: '../public/fonts/cormorant-garamond/CormorantGaramond.ttf',
   variable: '--font-cormorant-garamond',
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+  weight: '400 700',
+  style: 'normal',
   display: 'swap',
+  adjustFontFallback: 'Times New Roman',
 })
 
 const signature = Satisfy({

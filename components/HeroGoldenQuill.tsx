@@ -150,6 +150,9 @@ export default function HeroGoldenQuill() {
       .set(second, { clipPath: 'none' })
       .set(exclamation, { opacity: 1 });
 
+    const mobileDivider = ink.closest('.mt-hero-camera-copy')
+      ?.querySelector<HTMLElement>('[data-hero-reveal="divider"]')
+
     for (const dot of dots) {
       timeline
         .to(quill, {
@@ -169,6 +172,7 @@ export default function HeroGoldenQuill() {
           duration: 0.18,
           ease: 'sine.out',
         }, '<')
+      if (dot === dots[0]) timeline.addLabel('mobileDividerIn', '<')
     }
 
     timeline
@@ -234,8 +238,28 @@ export default function HeroGoldenQuill() {
         glide.value = 0
       }, undefined, 'mistExit+=3.59')
 
+    if (mobileDivider) {
+      timeline.fromTo(mobileDivider,
+        { '--mt-mobile-divider-opacity': 0 },
+        {
+          '--mt-mobile-divider-opacity': 1,
+          duration: 1,
+          ease: 'sine.inOut',
+          immediateRender: false,
+        },
+        'mobileDividerIn'
+      )
+
+      timeline.to(mobileDivider, {
+        '--mt-mobile-divider-opacity': 0,
+        duration: 3.23,
+        ease: 'sine.inOut',
+      }, 'mistExit')
+    }
+
     return () => {
       timeline.kill()
+      mobileDivider?.style.removeProperty('--mt-mobile-divider-opacity')
     }
   }, [])
 

@@ -229,3 +229,132 @@
     gap: 10px 8px;
   }
 }
+
+/* Compact mobile Visa Concierge */
+@media (max-width: 520px) {
+  :global(.mt-homepage) .section {
+    padding: .8rem var(--mt-home-mobile-gutter) 0;
+  }
+
+  .content { padding: .85rem; }
+
+  .heading {
+    font-size: clamp(2rem, 8vw, 2.5rem);
+  }
+
+  .subtitle {
+    margin-top: .35rem;
+    font-size: .85rem;
+  }
+
+  .assumption {
+    margin-top: .65rem;
+    padding: .5rem;
+    gap: .5rem;
+  }
+
+  .controls { margin-top: .75rem; }
+
+  .selector input {
+    min-height: 44px;
+    padding-block: .65rem;
+  }
+
+  .popular { margin-top: .6rem; }
+  .quickOptions { gap: .3rem; }
+  .quickSelect { font-size: .72rem; }
+
+  .chipPhoto {
+    width: 27px;
+    height: 27px;
+  }
+
+  :global(.mt-homepage) .photography {
+    aspect-ratio: 3.2;
+  }
+
+  :global(.mt-homepage) .featureStrip {
+    padding: .65rem .75rem;
+    gap: .4rem;
+  }
+
+  .feature {
+    min-height: 2rem;
+    font-size: .75rem;
+    gap: .4rem;
+  }
+
+  .feature svg {
+    width: 22px;
+    height: 24px;
+  }
+}
+
+/* Mobile immersive Visa Concierge */
+@media (max-width: 520px) {
+  .hero {
+    isolation: isolate;
+  }
+
+  :global(.mt-homepage) .photography {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    border-radius: inherit;
+    z-index: -1;
+  }
+
+  .travelImage {
+    object-position: 75% center;
+  }
+
+  .photography::after {
+    display: block;
+    background: linear-gradient(
+      180deg,
+      rgba(238,231,220,.96) 0%,
+      rgba(238,231,220,.88) 35%,
+      rgba(238,231,220,.60) 70%,
+      rgba(238,231,220,.30) 100%
+    );
+  }
+
+  :global(.mt-homepage) .featureStrip {
+    position: relative;
+    z-index: 1;
+    margin: .75rem;
+    padding: .85rem;
+    background: rgba(245,240,231,.78);
+    backdrop-filter: blur(8px);
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: .65rem;
+  }
+
+  .feature {
+    justify-content: center;
+    padding-inline: .25rem;
+  }
+
+  .feature:last-child {
+    grid-column: 1 / -1;
+    justify-self: center;
+    border-left: 0;
+  }
+
+  .quickOptions {
+    justify-content: center;
+  }
+}
+
+/* Compact mobile visa presentation */
+@media (max-width: 520px) {
+  :global(.mt-homepage) .featureStrip {
+    display: none;
+  }
+
+  :global(.mt-homepage) .content {
+    padding-bottom: 1.25rem;
+  }
+}
