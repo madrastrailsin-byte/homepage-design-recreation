@@ -1,3 +1,4 @@
+import JourneyCollection from '@/components/journeys/JourneyCollection'
 import Image from 'next/image'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -208,8 +209,10 @@ export const metadata: Metadata = {
 
 export default function JourneysPage() {
   return (
-    <main className="min-h-screen overflow-x-hidden bg-[var(--mt-canvas)] text-[var(--mt-text-primary)]">
-      <Navigation />
+    <main className="relative lg:h-[100svh] lg:overflow-hidden min-h-screen overflow-x-hidden bg-[var(--mt-canvas)] text-[var(--mt-text-primary)]">
+      <div className="lg:hidden"><Navigation /></div>
+      <JourneyCollection journeys={journeys} />
+      <div className="lg:hidden">
 
       <section className="relative flex min-h-[92svh] items-center overflow-hidden px-6 pb-16 pt-28 md:px-8 lg:px-10">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_72%_25%,rgba(212,175,55,0.09),transparent_32%),radial-gradient(circle_at_22%_72%,rgba(13,76,92,0.28),transparent_40%)]" />
@@ -326,6 +329,7 @@ export default function JourneysPage() {
   </div>
 </section>
       <Footer />
+    </div>
     </main>
   )
 }
