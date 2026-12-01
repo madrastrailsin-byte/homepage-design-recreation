@@ -305,3 +305,28 @@
 }
 @media(min-width:768px) { .dayListScroll { max-height:400px; } }
 @media(min-width:768px) and (max-height:800px) { .dayListScroll { max-height:280px; } }
+
+/* Tactile CRM button feedback */
+.editor button:not(:disabled) {
+  transition: scale 120ms ease, filter 120ms ease;
+}
+
+.editor button:not(:disabled):active {
+  scale: .95;
+  filter: brightness(.85);
+}
+
+.editor button[data-save-feedback="saved"] {
+  background: #07554b;
+  color: white;
+  animation: savedPulse 500ms ease;
+}
+
+@keyframes savedPulse {
+  50% { scale: 1.06; }
+  100% { scale: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .editor button { animation: none !important; transition: none !important; }
+}

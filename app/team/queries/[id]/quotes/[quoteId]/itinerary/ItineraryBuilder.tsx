@@ -459,14 +459,25 @@ function Preview({ draft, query, quote, pricingCurrent }: {
                 </article>
               )
               const people = price.perPerson.filter(person => person.count > 0)
-              const packageInr = Math.ceil(price.totalWithoutFlights)
-              const hasFlights = price.totalWithFlights - price.totalWithoutFlights > 0.01
-              const finalInr = Math.ceil(hasFlights ? price.totalWithFlights : price.totalWithoutFlights)
-              const flightsInr = hasFlights ? Math.max(0, finalInr - packageInr) : null
-              // GST and TCS are breakdowns already INCLUDED in the calculator total.
-              // Never add them to the displayed subtotal again.
-              const gst = typeof price.gst === 'number' && Number.isFinite(price.gst) ? price.gst : null
-              const tcs = typeof price.tcs === 'number' && Number.isFinite(price.tcs) ? price.tcs : null
+              const packageInr = price.landBeforeTax
+                const flightsInr = price.flightsBeforeTax
+                const gst = price.gst
+                const tcs = price.tcs
+                const finalInr = price.totalWithFlights
+
+                if (
+                  packageInr === undefined ||
+                  flightsInr === undefined ||
+                  gst === undefined ||
+                  tcs === undefined ||
+                  people.some(person => person.landBeforeTax === undefined)
+                ) return (
+                  <p key={option.id} className="text-sm text-[#9b5550]">
+                    Save prices again to refresh the detailed cost summary.
+                  </p>
+                )
+
+                const preTax = packageInr + flightsInr
               return (
                 <article key={option.id} className="rounded-2xl border border-[#dfd0b6] bg-[#fffdf9] p-6 shadow-sm">
                   {quote.options.length > 1 && <h3 className="mb-5 font-serif text-2xl">{optionTitle}</h3>}
@@ -489,32 +500,32 @@ function Preview({ draft, query, quote, pricingCurrent }: {
                             <tr key={`${person.label}-${j}`}>
                               <th scope="row" className="px-5 py-4 font-normal">{label}</th>
                               <td className="px-3 py-4 text-center tabular-nums">{person.count}</td>
-                              <td className="px-3 py-4 text-right tabular-nums">{formatInr(person.withoutFlights)}</td>
-                              <td className="px-5 py-4 text-right font-medium tabular-nums">{formatInr(person.withoutFlights * person.count)}</td>
+                              <td className="px-3 py-4 text-right tabular-nums">{formatInr(person.landBeforeTax!)}</td>
+                              <td className="px-5 py-4 text-right font-medium tabular-nums">{formatInr(person.landBeforeTax! * person.count)}</td>
                             </tr>
                           )
                         })}
-                        <tr className="bg-[#faf5eb]">
-                          <th scope="row" className="px-5 py-4 font-semibold">Travel package <span className="block text-sm font-normal text-[#718080]">including applicable taxes</span></th>
-                          <td /><td />
-                          <td className="px-5 py-4 text-right font-semibold tabular-nums">{formatInr(packageInr)}</td>
-                        </tr>
                         <tr>
-                          <th scope="row" className="px-5 py-3 font-normal">GST <span className="text-sm text-[#718080]">({gst === null ? 'breakdown unavailable' : gst > 0 ? 'included' : 'not applied'})</span></th>
-                          <td /><td />
-                          <td className="px-5 py-3 text-right tabular-nums">{gst === null ? '—' : formatInr(gst)}</td>
-                        </tr>
-                        <tr>
-                          <th scope="row" className="px-5 py-3 font-normal">TCS <span className="text-sm text-[#718080]">({tcs === null ? 'breakdown unavailable' : tcs > 0 ? 'included' : 'not applied'})</span></th>
-                          <td /><td />
-                          <td className="px-5 py-3 text-right tabular-nums">{tcs === null ? '—' : formatInr(tcs)}</td>
-                        </tr>
-                        <tr>
-                          <th scope="row" className="px-5 py-4 font-normal">Flights <span className="text-sm text-[#718080]">({hasFlights ? 'quoted separately' : 'not quoted'})</span></th>
-                          <td /><td />
-                          <td className="px-5 py-4 text-right font-medium tabular-nums">{flightsInr === null ? '—' : formatInr(flightsInr)}</td>
-                        </tr>
-                      </tbody>
+      <th scope="row" colSpan={3} className="px-5 py-3 font-medium">Total land package</th>
+      <td className="px-5 py-3 text-right tabular-nums">{formatInr(packageInr)}</td>
+    </tr>
+<tr>
+      <th scope="row" colSpan={3} className="px-5 py-3 font-medium">Flights</th>
+      <td className="px-5 py-3 text-right tabular-nums">{formatInr(flightsInr)}</td>
+    </tr>
+<tr>
+      <th scope="row" colSpan={3} className="px-5 py-3 font-medium">Total cost before taxes</th>
+      <td className="px-5 py-3 text-right tabular-nums">{formatInr(preTax)}</td>
+    </tr>
+<tr>
+      <th scope="row" colSpan={3} className="px-5 py-3 font-medium">GST (5%)</th>
+      <td className="px-5 py-3 text-right tabular-nums">{formatInr(gst)}</td>
+    </tr>
+<tr>
+      <th scope="row" colSpan={3} className="px-5 py-3 font-medium">TCS (2%)</th>
+      <td className="px-5 py-3 text-right tabular-nums">{formatInr(tcs)}</td>
+    </tr>
+</tbody>
                       <tfoot className="bg-[#173f44] text-white">
                         <tr>
                           <th scope="row" className="px-5 py-5 font-serif text-2xl font-normal">Total package cost</th>
@@ -524,7 +535,7 @@ function Preview({ draft, query, quote, pricingCurrent }: {
                       </tfoot>
                     </table>
                   </div>
-                  <p className="mt-4 text-sm leading-6 text-[#66777b]">GST and TCS are included in the travel package where applicable, not added again. Prices are in INR.</p>
+                  <p className="mt-4 text-sm leading-6 text-[#66777b]">All prices are quoted in INR. Airfare, exchange rates and statutory taxes are subject to change until confirmation.</p>
                 </article>
               )
             })}
@@ -557,6 +568,11 @@ export default function ItineraryBuilder() {
   const [quote, setQuote] = useState<Quote | null>(null)
   const [draft, setDraft] = useState<Draft>({ ...EMPTY })
   const [preview, setPreview] = useState(false)
+  const [manualSave, setManualSave] = useState('idle')
+
+  const [coverUploading, setCoverUploading] = useState(false)
+  const [coverMessage, setCoverMessage] = useState('')
+
   const [selectedDayId, setSelectedDayId] = useState<string | null>(null)
   const [editingSection, setEditingSection] = useState<EditingSection>('days')
   const dayListRef = useRef<HTMLDivElement | null>(null)
@@ -672,6 +688,7 @@ export default function ItineraryBuilder() {
   }
 
   function change(patch: Partial<Draft>) {
+    setManualSave('idle')
     const next = { ...current.current, ...patch }
     current.current = next
     version.current += 1
@@ -683,9 +700,93 @@ export default function ItineraryBuilder() {
 
   async function saveNow() {
     if (timer.current) clearTimeout(timer.current)
-    try { await enqueueSave(); return true }
+    try {
+      do {
+        await enqueueSave()
+      } while (version.current > savedVersion.current)
+      return true
+    }
     catch (error) { setSaveStatus(error instanceof Error ? error.message : 'Save failed'); return false }
   }
+
+  async function uploadCover(file: File) {
+    if (coverUploading) return
+
+    const extensions: Record<string, string> = {
+      'image/jpeg': 'jpg',
+      'image/png': 'png',
+      'image/webp': 'webp',
+    }
+
+    const extension = extensions[file.type]
+
+    if (!extension || file.size > 5000000 || file.size === 0) {
+      setCoverMessage('Choose a JPG, PNG or WebP image under 5 MB.')
+      return
+    }
+
+    setCoverUploading(true)
+    setCoverMessage('Uploading photograph…')
+
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser()
+      if (authError || !user) throw new Error('Please sign in again.')
+
+      const path = `${user.id}/${quoteId}/${crypto.randomUUID()}.${extension}`
+
+      const { error } = await supabase.storage
+        .from('itinerary-covers')
+        .upload(path, file, {
+          contentType: file.type,
+          cacheControl: '3600',
+          upsert: false,
+        })
+
+      if (error) throw new Error(error.message)
+
+      const { data } = supabase.storage
+        .from('itinerary-covers')
+        .getPublicUrl(path)
+
+      change({ heroImageUrl: data.publicUrl })
+
+      setCoverMessage(await saveNow()
+        ? 'Cover photograph saved.'
+        : 'Photograph uploaded, but draft saving failed.')
+    } catch (error) {
+      setCoverMessage(error instanceof Error ? error.message : 'Upload failed.')
+    } finally {
+      setCoverUploading(false)
+    }
+  }
+
+  async function removeCover() {
+    change({ heroImageUrl: '' })
+    setCoverMessage(await saveNow()
+      ? 'Cover photograph removed.'
+      : 'Unable to save changes.')
+  }
+
+  useEffect(() => {
+    function protect(event: BeforeUnloadEvent) {
+      if (version.current > savedVersion.current) {
+        event.preventDefault()
+        event.returnValue = ''
+      }
+    }
+    function saveOnHide() {
+      if (document.visibilityState === 'hidden' &&
+          version.current > savedVersion.current) {
+        void saveNow()
+      }
+    }
+    window.addEventListener('beforeunload', protect)
+    document.addEventListener('visibilitychange', saveOnHide)
+    return () => {
+      window.removeEventListener('beforeunload', protect)
+      document.removeEventListener('visibilitychange', saveOnHide)
+    }
+  }, [id, quoteId, query, quote])
 
   async function goBack() {
     if (await saveNow()) router.push(`/team/queries/${encodeURIComponent(id)}/quotes/${encodeURIComponent(quoteId)}/pricing`)
@@ -836,17 +937,77 @@ export default function ItineraryBuilder() {
         </div>
         <QueryWorkspaceHeader activeTab="itinerary" title="Itinerary & Preview"
           context={`${query.customer_name} · ${query.reference} · ${query.destination}`}
+          quotationId={quoteId}
           onNavigate={async tab => {
+            if (tab === 'customer') {
+              if (await saveNow()) router.push(`/team/queries/${encodeURIComponent(id)}`)
+              return
+            }
+
             if (await saveNow()) router.push(`/team/queries/${encodeURIComponent(id)}/quotes/${encodeURIComponent(quoteId)}${tab === 'pricing' ? '/pricing' : ''}`)
           }} />
-        <div className={styles.itinerarySetup}>
-          <label>Itinerary title<input value={draft.title} onChange={event => change({ title: event.target.value })} placeholder={`A Journey Through ${query.destination}`} /></label>
-          <label>Valid until<input type="date" value={draft.validityDate} onChange={event => change({ validityDate: event.target.value })} /></label>
-          <div><span>Pricing</span><strong>{pricingCurrent ? 'Current ✓' : 'Needs refresh'}</strong></div>
-          <div><span>Customer access</span><strong>{publication?.is_published ? 'Published' : 'Private draft'}</strong></div>
-          <button type="button" onClick={() => { void saveNow() }}>Save Draft</button>
-          <button type="button" className={styles.itineraryPrimary} onClick={async () => { if (await saveNow()) setPreview(value => !value) }}>{preview ? 'Back to editor' : 'Preview Itinerary →'}</button>
+        <div className={styles.itinerarySetup}
+      style={{display:'flex', flexWrap:'wrap',
+      alignItems:'flex-end', gap:12}}>
+          <label style={{flex:"1 1 260px",maxWidth:340}}>Itinerary title<input value={draft.title} onChange={event => change({ title: event.target.value })} placeholder={`A Journey Through ${query.destination}`} /></label>
+          <label style={{flex:"0 0 155px"}}>Valid until<input type="date" value={draft.validityDate} onChange={event => change({ validityDate: event.target.value })} /></label>
+
+
+          <button type="button"
+          data-save-feedback={manualSave}
+          disabled={manualSave === 'saving'}
+          onClick={async () => {
+            setManualSave('saving')
+            version.current += 1
+            const saved = await saveNow()
+            setManualSave(saved ? 'saved' : 'error')
+          }}>
+          {manualSave === 'saving' ? 'Saving…' :
+           manualSave === 'saved' ? '✓ Draft saved' :
+           manualSave === 'error' ? 'Retry save' : 'Save Draft'}
+        </button>
+          <div className="flex flex-row gap-2 items-center"><button type="button" onClick={async () => {
+            if (await saveNow()) router.push(
+              `/team/queries/${id}/quotes/${quoteId}/itinerary/print`
+            )
+          }}>Preview Itinerary →</button>
+
+          </div>
         </div>
+        <div className="my-3 flex flex-wrap items-center gap-4 rounded-xl border border-[#dfd0b6] bg-[#f5eedf] px-5 py-3">
+
+          {draft.heroImageUrl && (
+            <img src={draft.heroImageUrl} alt="Destination cover"
+              className="h-14 w-24 rounded-lg object-cover" />
+          )}
+
+          <div className="flex-1">
+            <strong>Destination Cover Photograph</strong>
+            <p className="text-xs text-[#718080]">JPG, PNG or WebP · Maximum 5 MB</p>
+          </div>
+
+          <label className="cursor-pointer rounded-full bg-[#0D4C5C] px-5 py-2 text-sm text-white">
+            {coverUploading ? 'Uploading…' : draft.heroImageUrl ? 'Replace Photo' : 'Upload Photo'}
+            <input type="file" accept="image/jpeg,image/png,image/webp"
+              className="sr-only" disabled={coverUploading || publishing}
+              onChange={event => {
+                const file = event.target.files?.[0]
+                event.target.value = ''
+                if (file) void uploadCover(file)
+              }} />
+          </label>
+
+          {draft.heroImageUrl && (
+            <button type="button" disabled={coverUploading || publishing}
+              onClick={() => { void removeCover() }}
+              className="rounded-full border border-[#b79b69] px-5 py-2 text-sm">
+              Remove Photo
+            </button>
+          )}
+
+          <span role="status" className="text-xs">{coverMessage}</span>
+        </div>
+
         {(!pricingCurrent || !quote.selected) && <p role="alert" className={styles.pricingAlert}>
           {!quote.selected && 'Choose this quotation for the client in Package Options before publishing. '}
           {!pricingCurrent && 'Prices are missing or outdated. Save the Pricing tab before publishing.'}
@@ -952,12 +1113,12 @@ export default function ItineraryBuilder() {
           </section>}
         </>}
         <section className={styles.sharingBar} aria-label="Customer sharing">
-          <div><strong>{publication?.is_published ? 'Published itinerary' : 'Private staff draft'}</strong>
-            <p>{publication?.is_published ? 'Anyone with the customer link can view the published itinerary.' : 'Publishing creates a customer link. Supplier costs and margins are excluded.'}</p>
+          <div><strong>{publication?.is_published ? 'Published itinerary' : 'Not yet shared'}</strong>
+            <p>{publication?.is_published ? 'Anyone with the customer link can view the published itinerary.' : 'Create a shareable link when the itinerary is ready.'}</p>
           </div>
           <div className={styles.dayActions}>
             <button type="button" className={styles.itineraryPrimary} disabled={publishing || !pricingCurrent || !quote.selected || !!draft.importNeedsReview?.length}
-              onClick={() => { void publishItinerary() }}>{publishing ? 'Please wait…' : publication?.is_published ? 'Update Published Itinerary' : publication ? 'Republish Itinerary' : 'Publish Itinerary'}</button>
+              onClick={() => { void publishItinerary() }}>{publishing ? 'Please wait…' : publication?.is_published ? 'Update Published Itinerary' : publication ? 'Republish Itinerary' : 'Create Customer Link'}</button>
             {publication?.is_published && shareUrl && <>
               <button type="button" onClick={() => { void copyCustomerLink() }}>Copy customer link</button>
               <a href={shareUrl} target="_blank" rel="noopener noreferrer">Open customer page</a>

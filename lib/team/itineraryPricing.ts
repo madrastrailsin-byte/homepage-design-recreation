@@ -21,6 +21,7 @@ export function pricingFingerprint(options: unknown, travellers: unknown): strin
 }
 
 export type CustomerPrice = {
+  landBeforeTax?: number
   label: string
   count: number
   withFlights: number
@@ -28,6 +29,8 @@ export type CustomerPrice = {
 }
 
 export type PublicOptionPrice = {
+  landBeforeTax?: number
+  flightsBeforeTax?: number
   optionId: string
   totalWithFlights: number
   totalWithoutFlights: number

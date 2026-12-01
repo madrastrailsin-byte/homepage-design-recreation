@@ -13,7 +13,7 @@ type CostCategory = 'land' | 'visa' | 'insurance' | 'flight'
 type PricingBasis = 'group' | 'adult' | 'childWithBed' | 'childWithoutBed' | 'child' | 'person'
 type ActiveBasis = 'group' | 'adult' | 'childWithBed' | 'childWithoutBed'
 type PriceVariant = 'base' | 'withFlights' | 'withTaxes' | 'allIncluded'
-type CostAllocation = { base: number; flights: number; gst: number; tcs: number }
+type CostAllocation = { base: number; flights: number; gst: number; tcs: number; flightGst: number; flightTcs: number }
 type CustomerType = 'adult' | 'childWithBed' | 'childWithoutBed'
 
 type Cost = {
@@ -48,6 +48,8 @@ type PricingSettings = {
   tcsVisaIncluded: boolean
   tcsInsuranceIncluded: boolean
   tcsFlightsIncluded: boolean
+  gstFlightsApplies: boolean
+  tcsFlightsApplies: boolean
   childWithBedCount?: string
   adultCustomerPrice?: string
   childWithBedCustomerPrice?: string
@@ -96,7 +98,9 @@ const DEFAULT_PRICING: PricingSettings = {
   gstInsurancePct: '',
   tcsVisaIncluded: false,
   tcsInsuranceIncluded: false,
-  tcsFlightsIncluded: false, // Legacy setting: ignored; flights are excluded here.
+  tcsFlightsIncluded: false,
+  gstFlightsApplies: false,
+  tcsFlightsApplies: false,
 }
 
 const inputClass = 'mt-2 w-full rounded-lg border border-[#ded8cc] bg-white px-3 py-3 text-sm outline-none focus:border-[#b79b69]'
@@ -173,10 +177,10 @@ function inferredChildrenWithBed(option: PackageOption, travellers?: Travellers)
 function calculate(option: PackageOption, travellers: Travellers | undefined, rates: Record<string, number> | null) {
   const byCategory: Record<CostCategory, number> = { land: 0, visa: 0, insurance: 0, flight: 0 }
   const byBasis: Record<ActiveBasis, CostAllocation> = {
-    group: { base: 0, flights: 0, gst: 0, tcs: 0 },
-    adult: { base: 0, flights: 0, gst: 0, tcs: 0 },
-    childWithBed: { base: 0, flights: 0, gst: 0, tcs: 0 },
-    childWithoutBed: { base: 0, flights: 0, gst: 0, tcs: 0 },
+    group: { base: 0, flights: 0, gst: 0, tcs: 0, flightGst: 0, flightTcs: 0 },
+    adult: { base: 0, flights: 0, gst: 0, tcs: 0, flightGst: 0, flightTcs: 0 },
+    childWithBed: { base: 0, flights: 0, gst: 0, tcs: 0, flightGst: 0, flightTcs: 0 },
+    childWithoutBed: { base: 0, flights: 0, gst: 0, tcs: 0, flightGst: 0, flightTcs: 0 },
   }
   const settings = { ...DEFAULT_PRICING, ...option.pricing }
   const markupPct = parsePercent(settings.markupPct)
@@ -193,6 +197,8 @@ function calculate(option: PackageOption, travellers: Travellers | undefined, ra
   let markup = 0
   let gst = 0
   let tcs = 0
+  let flightGst = 0
+  let flightTcs = 0
 
   for (const cost of option.costs || []) {
     const value = costInr(cost, travellers, rates)
@@ -206,13 +212,25 @@ function calculate(option: PackageOption, travellers: Travellers | undefined, ra
     const rowMarkup = cost.category === 'flight' ? 0 : value * (markupPct ?? 0) / 100
     const rowBase = cost.category === 'flight' ? 0 : value + rowMarkup
     const rowFlights = cost.category === 'flight' ? value : 0
-    const rowGst = taxIncluded[cost.category] ? rowBase * 0.05 : 0
-    const rowTcs = taxIncluded[cost.category] ? (rowBase + rowGst) * 0.02 : 0
+    const isFlight = cost.category === 'flight'
+    const rowGst = isFlight
+      ? (settings.gstFlightsApplies ? value * 0.05 : 0)
+      : (taxIncluded[cost.category] ? rowBase * 0.05 : 0)
+    const rowTcs = isFlight
+      ? (settings.tcsFlightsApplies ? (value + rowGst) * 0.02 : 0)
+      : (taxIncluded[cost.category] ? (rowBase + rowGst) * 0.02 : 0)
     const allocation = byBasis[basis as ActiveBasis]
     allocation.base += rowBase
     allocation.flights += rowFlights
-    allocation.gst += rowGst
-    allocation.tcs += rowTcs
+    if (isFlight) {
+      allocation.flightGst += rowGst
+      allocation.flightTcs += rowTcs
+      flightGst += rowGst
+      flightTcs += rowTcs
+    } else {
+      allocation.gst += rowGst
+      allocation.tcs += rowTcs
+    }
     markup += rowMarkup
     gst += rowGst
     tcs += rowTcs
@@ -236,7 +254,7 @@ function calculate(option: PackageOption, travellers: Travellers | undefined, ra
     childWithoutBed: withoutBedCount,
   }
   const categoryCountsValid = childSplitValid && count > 0 &&
-    (byBasis.adult.base + byBasis.adult.flights + byBasis.adult.gst + byBasis.adult.tcs === 0 || adults > 0) &&
+    (Object.values(byBasis.adult).every(v => v === 0) || adults > 0) &&
     (Object.values(byBasis.childWithBed).every(v => v === 0) || counts.childWithBed > 0) &&
     (Object.values(byBasis.childWithoutBed).every(v => v === 0) || counts.childWithoutBed > 0)
 
@@ -280,7 +298,9 @@ function calculate(option: PackageOption, travellers: Travellers | undefined, ra
       base,
       withFlights: base + flight,
       withTaxes: base + taxes,
-      allIncluded: base + flight + taxes,
+      allIncluded: base + flight + taxes
+        + perPerson(key, 'flightGst')
+        + perPerson(key, 'flightTcs'),
     }
     for (const variant of ['base', 'withFlights', 'withTaxes', 'allIncluded'] as PriceVariant[]) {
       allocatedTotals[variant] += perPersonPrices[key][variant] * counts[key]
@@ -289,16 +309,17 @@ function calculate(option: PackageOption, travellers: Travellers | undefined, ra
   const expectedTotals: Record<PriceVariant, number> = {
     base: sellingSubtotal,
     withFlights: totalWithFlights,
-    withTaxes: sellingSubtotal + gst + tcs,
+    withTaxes: sellingSubtotal + gst + tcs - flightGst - flightTcs,
     allIncluded: total,
   }
   const difference = allocatedTotals.base - expectedTotals.base
-  const reconciled = Math.abs(difference) <= 0.02
+  const reconciled = (Object.keys(expectedTotals) as PriceVariant[])
+    .every(variant => Math.abs(allocatedTotals[variant] - expectedTotals[variant]) <= 0.02)
   const ready = (option.costs || []).length > 0 && incompleteRows === 0 && validPercentages
   return {
     byCategory, settings, incompleteRows, validPercentages, ready,
     eligibleSupplier, supplierTotal, markup, sellingSubtotal, totalWithFlights,
-    gst, tcs, total, count, counts, children, childSplitValid, categoryCountsValid,
+    gst, tcs, flightGst, flightTcs, total, count, counts, children, childSplitValid, categoryCountsValid,
     suggestedBase, perPersonPrices, allocatedTotals, expectedTotals, difference, reconciled,
   }
 }
@@ -407,15 +428,20 @@ export default function PricingCalculator() {
       savedAt: new Date().toISOString(),
       options: results.map(({ option, result }) => ({
         optionId: option.id,
+        landBeforeTax: result.sellingSubtotal,
+        flightsBeforeTax: result.byCategory.flight,
         totalWithFlights: result.expectedTotals.allIncluded,
         totalWithoutFlights: result.expectedTotals.withTaxes,
         // Customer-visible tax components from the existing calculator; no
         // supplier costs, markup or internal exchange rates are saved here.
         gst: result.gst,
         tcs: result.tcs,
+        gstWithoutFlights: result.gst - result.flightGst,
+        tcsWithoutFlights: result.tcs - result.flightTcs,
         perPerson: CUSTOMER_TYPES.map(type => ({
           label: type.label,
           count: result.counts[type.key],
+          landBeforeTax: result.perPersonPrices[type.key].base,
           withFlights: result.perPersonPrices[type.key].allIncluded,
           withoutFlights: result.perPersonPrices[type.key].withTaxes,
         })),
@@ -448,7 +474,13 @@ export default function PricingCalculator() {
         }} className="text-sm text-[#96794c]">← Back to Package Options</Link>
         <QueryWorkspaceHeader activeTab="pricing" title="Pricing Calculator"
           context={quote.vendorName}
+          quotationId={quoteId}
           onNavigate={async tab => {
+            if (tab === 'customer') {
+              if (await flush()) router.push(`/team/queries/${encodeURIComponent(id)}`)
+              return
+            }
+
             if (tab === 'itinerary') { await continueToItinerary(); return }
             if (await flush()) router.push(editorHref)
           }} />
@@ -481,7 +513,14 @@ export default function PricingCalculator() {
                   <div className={styles.taxChoices}><span className={styles.hint}>Land package: included</span>
                     <TaxCheckbox label="Visa" checked={settings.visaTaxesIncluded === true} onChange={visaTaxesIncluded => updatePricing(option.id, { visaTaxesIncluded })} />
                     <TaxCheckbox label="Travel Insurance" checked={settings.insuranceTaxesIncluded === true} onChange={insuranceTaxesIncluded => updatePricing(option.id, { insuranceTaxesIncluded })} />
-                    <span className={styles.hint}>Flights: excluded</span>
+                    <TaxCheckbox label="Flights"
+  checked={settings.gstFlightsApplies === true && settings.tcsFlightsApplies === true}
+  onChange={checked => updatePricing(option.id, {
+    gstFlightsApplies: checked,
+    tcsFlightsApplies: checked,
+  })} />
+{Boolean(settings.gstFlightsApplies) !== Boolean(settings.tcsFlightsApplies) &&
+  <span role="alert">Review existing flight tax settings.</span>}
                   </div>
                 </div>
               </div>

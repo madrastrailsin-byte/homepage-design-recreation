@@ -53,7 +53,7 @@ export default function TeamLoginPage() {
 
   return (
     <main className={styles.scene}>
-      <Image src="/images/team/madras-evening-panel-v3.png" alt="" fill priority sizes="100vw" className={styles.background} />
+      <Image src="/images/team/login-welcome.png" alt="" fill priority sizes="100vw" className={styles.background} />
 
 
       <form onSubmit={handleLogin} className={styles.card} aria-labelledby="team-login-title" aria-busy={loading}>

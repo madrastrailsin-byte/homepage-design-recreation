@@ -1,5 +1,7 @@
 'use client'
 
+import HotelPhotoUpload from './HotelPhotoUpload'
+
 import Link from 'next/link'
 import QueryWorkspaceHeader from '../QueryWorkspaceHeader'
 import type { QuotationSummary } from '../QuotesWorkspace'
@@ -9,6 +11,7 @@ import { useEffect, useState } from 'react'
 import { useTeamQuote } from '../../../../../../lib/team/useTeamQuote'
 
 type Hotel = {
+  imageUrl?: string
   id: string
   city: string
   name: string
@@ -517,7 +520,13 @@ export default function PackageOptionsEditor({ queryId, quotationId, queryContex
 
         <QueryWorkspaceHeader activeTab="quotation" title="Package Options"
           context={queryContext || quote.vendorName}
+          quotationId={quoteId}
           onNavigate={async tab => {
+            if (tab === 'customer') {
+              if (await flush()) router.push(`/team/queries/${encodeURIComponent(id)}`)
+              return
+            }
+
             if (tab === 'pricing') { await continueToPricing(); return }
             if (await flush()) router.push(`/team/queries/${encodeURIComponent(id)}/quotes/${encodeURIComponent(quoteId)}/itinerary`)
           }} />
@@ -621,7 +630,14 @@ export default function PackageOptionsEditor({ queryId, quotationId, queryContex
                 <thead><tr><th scope="col">City / Country</th><th scope="col">Hotel name</th><th scope="col">Category</th><th scope="col">Nights</th><th scope="col"><span className="sr-only">Remove</span></th></tr></thead>
                 <tbody>{option.hotels.map((hotel, index) => <tr key={hotel.id}>
                   <td><input aria-label={`City / Country ${index + 1}`} value={hotel.city} onChange={event => updateHotel(option.id, hotel.id, { city: event.target.value })} /></td>
-                  <td><input aria-label={`Hotel name ${index + 1}`} value={hotel.name} onChange={event => updateHotel(option.id, hotel.id, { name: event.target.value })} /></td>
+                  <td><input aria-label={`Hotel name ${index + 1}`} value={hotel.name} onChange={event => updateHotel(option.id, hotel.id, { name: event.target.value })} />
+                    <HotelPhotoUpload quoteId={quoteId}
+                      imageUrl={hotel.imageUrl || ''}
+                      onChange={async url => {
+                        updateHotel(option.id, hotel.id, { imageUrl: url })
+                        if (!(await flush())) throw new Error('Photo change not saved. Please retry.')
+                      }} />
+                  </td>
                   <td><select aria-label={`Hotel category ${index + 1}`} value={hotel.stars} onChange={event => updateHotel(option.id, hotel.id, { stars: event.target.value })}>
                     <option value="3">3 Star</option><option value="4">4 Star</option><option value="5">5 Star</option>
                   </select></td>

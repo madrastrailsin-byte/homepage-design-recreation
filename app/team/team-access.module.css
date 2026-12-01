@@ -1,0 +1,190 @@
+
+.root {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 80;
+  color: #fff;
+  color-scheme: dark;
+  font-family: var(--font-catamaran, Arial), sans-serif;
+}
+
+.lock, .submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,0,.3);
+  border: 1px solid rgba(255,255,255,.35);
+  border-radius: 999px;
+  color: #fff;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+
+.lock {
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+}
+
+.panel {
+  position: absolute;
+  right: 0;
+  bottom: 37px;
+  width: 205px;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid rgba(255,255,255,.25);
+  border-radius: 13px;
+  background: rgba(12,12,12,.72);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  animation: appear .18s ease-out;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  letter-spacing: .04em;
+}
+
+.panel input {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  padding: 4px 10px;
+  border: 1px solid rgba(255,255,255,.25);
+  border-radius: 999px;
+  background: rgba(255,255,255,.035);
+  color: #fff;
+  font-size: 12px;
+  outline: none;
+}
+
+.panel input::placeholder {
+  color: rgba(255,255,255,.65);
+}
+
+.panel input:focus {
+  border-color: rgba(255,255,255,.7);
+}
+
+.password { position: relative; }
+.password input { padding-right: 30px; }
+
+.password button {
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.header button, .password button {
+  color: #fff;
+  background: transparent;
+  border: none;
+  padding: 2px;
+  cursor: pointer;
+}
+
+.submit {
+  justify-self: end;
+  width: max-content;
+  padding: 4px 14px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.lock:hover, .submit:hover {
+  background: rgba(255,255,255,.13);
+}
+
+.submit:disabled { opacity: .5; }
+.error { font-size: 10px; color: #fff; margin: 0; }
+
+@keyframes appear {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel { animation: none; }
+}
+
+/* Align team access with homepage navigation */
+.root {
+  position: relative;
+  inset: auto;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  z-index: 80;
+}
+
+.lock {
+  width: 28px;
+  height: 28px;
+  margin: 0;
+}
+
+.panel {
+  top: calc(100% + 10px);
+  bottom: auto;
+}
+
+@media (max-width: 767px) {
+  .root { display: none; }
+}
+
+/* Homepage signature glass treatment */
+.panel, .lock, .submit {
+  background: rgba(22, 35, 39, .42);
+  border: 1px solid rgba(255, 255, 255, .24);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .10);
+}
+
+.panel input {
+  background: rgba(255, 255, 255, .025);
+  border-color: rgba(255, 255, 255, .24);
+}
+
+.lock:hover, .submit:hover {
+  background: rgba(22, 35, 39, .55);
+  border-color: rgba(255, 255, 255, .38);
+  color: #fff;
+}
+
+
+/* Refined typography and balanced spacing */
+.panel {
+  width: 230px;
+  padding: 15px;
+  gap: 11px;
+}
+
+.header {
+  font-size: 14px;
+  margin-bottom: 3px;
+}
+
+.panel input {
+  font-size: 14px;
+  height: 32px;
+  padding-inline: 12px;
+}
+
+.password input {
+  padding-right: 32px;
+}
+
+.submit {
+  justify-self: center;
+  font-size: 13px;
+  padding: 5px 16px;
+  margin-top: 2px;
+}

@@ -18,6 +18,8 @@ const navItems = [
   { label: 'Contact', href: '/contact' },
 ]
 
+import TeamAccessPopover from '../app/team/TeamAccessPopover'
+
 export default function Navigation({ isHome = false }: { isHome?: boolean }) {
   const [isOpen, setIsOpen] = useState(false)
 
@@ -149,7 +151,7 @@ export default function Navigation({ isHome = false }: { isHome?: boolean }) {
           whileHover={prefersReducedMotion ? undefined : { scale: 1.018, y: -1 }}
           className={`group relative inline-flex items-center justify-self-start transition-all duration-500 ${logoPulse ? 'mt-logo-receipt' : ''}`}
         >
-  
+
           <span className="relative inline-flex h-9 w-[168px] shrink-0 items-center overflow-visible sm:h-10 sm:w-[188px] md:h-11 md:w-[210px]">
   {theme === 'signature' ? (
     <Image
@@ -264,6 +266,7 @@ export default function Navigation({ isHome = false }: { isHome?: boolean }) {
             <span className="relative z-10 leading-none">Plan Your Journey</span>
             <span className="relative z-10 leading-none transition-transform duration-300 group-hover:translate-x-1.5">→</span>
           </JourneyTransitionLink>
+          {isHome && <TeamAccessPopover />}
         {THEME_SWITCHING_ENABLED ? (
         /* Preload both theme thumbnails */
 <div className="pointer-events-none absolute h-0 w-0 overflow-hidden opacity-0" aria-hidden="true">

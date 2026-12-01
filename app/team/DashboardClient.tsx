@@ -1,7 +1,9 @@
 'use client'
 
+import { LayoutDashboard, Wallet, ArrowDownLeft, ArrowUpRight, Calculator, PieChart } from 'lucide-react'
+
 import Link from 'next/link'
-import styles from './DashboardClient.module.css'
+import styles from './DashboardGlass.module.css'
 import { ClipboardList, FileBarChart2, UsersRound, Settings, FileText, Share2, CircleCheck, CircleX, CalendarX, CirclePlus, LogOut, Search } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -49,7 +51,7 @@ function activityLabel(value: string) {
   })
 }
 
-const selectClass = 'w-full rounded-lg border border-[#ded8cc] bg-white px-3 py-2 text-sm text-[#173d3e] outline-none focus:border-[#b79b69] disabled:opacity-50'
+const selectClass = 'w-full rounded-lg border   px-3 py-2 text-sm  outline-none  disabled:opacity-50'
 
 export default function DashboardClient({
   username,
@@ -68,6 +70,8 @@ export default function DashboardClient({
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [message, setMessage] = useState('')
+  const [activeSection, setActiveSection] = useState('Dashboard')
+
 
   const reload = useCallback(async () => {
     const [queryResult, memberResult] = await Promise.all([
@@ -156,36 +160,47 @@ export default function DashboardClient({
     <main className={styles.dashboard}>
       <div className={`relative flex min-h-[100dvh] ${styles.layout}`}>
           <div className={styles.sidebarTitle}>
-            <p>MadrasTrails · Team Workspace</p>
-            <h1>Team Dashboard</h1>
+
+            <h1>{activeSection === 'Dashboard' ? 'Team Dashboard' : activeSection}</h1>
             <p>Welcome back, {username}</p>
           </div>
         <aside className={styles.sidebar}>
           <div aria-hidden="true" className={styles.sidebarArtwork} />
-          <div className={styles.titleSpace} aria-hidden="true" />
+          <div className={styles.titleSpace}>
+  <img
+    src="/images/madrastrails-itinerary-logo.png"
+    alt="MadrasTrails"
+    className={styles.primaryLogo}
+  />
+</div>
           <nav aria-label="Team workspace navigation" className={styles.navigation}>
-            <Link href="/team" aria-current="page" className="flex h-11 items-center gap-3 rounded-xl bg-[linear-gradient(100deg,#f4e7cb,#d5b77d)] px-4 text-[14px] font-semibold text-[#302119] shadow-[0_4px_12px_rgba(0,0,0,0.09)]">
-              <ClipboardList size={17} strokeWidth={1.8} aria-hidden="true" />
-              Queries
-            </Link>
-            <div aria-disabled="true" title="Coming soon" className="flex h-10 cursor-default items-center gap-3 rounded-xl px-4 text-[13px] text-[#f5ede0]">
-              <FileBarChart2 size={17} strokeWidth={1.7} aria-hidden="true" />
-              Reports
-            </div>
-            <div aria-disabled="true" title="Coming soon" className="flex h-10 cursor-default items-center gap-3 rounded-xl px-4 text-[13px] text-[#f5ede0]">
-              <UsersRound size={17} strokeWidth={1.7} aria-hidden="true" />
-              Team
-            </div>
-            <div aria-disabled="true" title="Coming soon" className="flex h-10 cursor-default items-center gap-3 rounded-xl px-4 text-[13px] text-[#f5ede0]">
-              <Settings size={17} strokeWidth={1.7} aria-hidden="true" />
-              Settings
-            </div>
-          </nav>
+  {[
+    { label: 'Dashboard', Icon: LayoutDashboard },
+    { label: 'Customer Queries', Icon: ClipboardList },
+    ...(isAdmin ? [
+      { label: 'Client Accounts', Icon: Wallet },
+      { label: 'Collections', Icon: ArrowDownLeft },
+      { label: 'Payments', Icon: ArrowUpRight },
+      { label: 'Tax Ledger', Icon: Calculator },
+      { label: 'Profit Sharing', Icon: PieChart }
+    ] : [])
+  ].map(({ label, Icon }) => (
+    <button
+      key={label}
+      type="button"
+      aria-current={activeSection === label ? 'page' : undefined}
+      onClick={() => setActiveSection(label)}
+    >
+      <Icon size={17} strokeWidth={1.5} />
+      <span>{label}</span>
+    </button>
+  ))}
+</nav>
           <div className={styles.account}>
             <span className={styles.avatar} aria-hidden="true">{username.slice(0, 1).toUpperCase()}</span>
             <div>
             <p className="text-[14px] font-semibold">{username}</p>
-            <p className="mt-1 text-[12px] text-[#cbbda9]">{isAdmin ? 'Administrator' : 'Team Member'}</p>
+            <p className="mt-1 text-[12px] ">{isAdmin ? 'Administrator' : 'Team Member'}</p>
             </div>
           </div>
         </aside>
@@ -195,44 +210,127 @@ export default function DashboardClient({
             <div aria-hidden="true" className={styles.heroArtwork} />
             <div className="relative mx-auto flex h-full max-w-[1600px] items-start justify-between gap-4 px-5 pt-6 lg:px-8">
               <div className={styles.mobileTitle}>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#dfc18c]">MadrasTrails · Team Workspace</p>
-                <h1 className="mt-1 font-serif text-[35px] leading-[1.1] tracking-[-0.025em] lg:text-[40px]">Team Dashboard</h1>
-                <p className="mt-1.5 text-[13px] text-[#f5eddf]">Welcome back, {username}</p>
+
+                <h1 className="mt-1 font-serif text-[35px] leading-[1.1] tracking-[-0.025em] lg:text-[40px]">{activeSection === 'Dashboard' ? 'Team Dashboard' : activeSection}</h1>
+                <p className="mt-1.5 text-[13px] ">Welcome back, {username}</p>
               </div>
               <div className="flex shrink-0 items-center gap-2 pt-1">
-                <Link href="/team/queries/new" className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-full bg-[#ead8b1] px-5 text-[13px] font-semibold text-[#302119] shadow-[0_5px_15px_rgba(0,0,0,0.15)] transition-colors hover:bg-[#f5e7c9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f1d49b]"><CirclePlus size={21} aria-hidden="true" />New Customer Query</Link>
-                <button type="button" onClick={signOut} className="h-10 whitespace-nowrap rounded-full border border-[#bea16c] bg-[#fffaf1] px-5 text-[13px] font-medium text-[#302119] transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f1d49b]"><LogOut size={23} aria-hidden="true" />Sign Out</button>
+                <Link href="/team/queries/new" className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-full  px-5 text-[13px] font-semibold   transition-colors  focus-visible:outline-2 focus-visible:outline-offset-2 "><CirclePlus size={21} aria-hidden="true" />New Customer Query</Link>
+                <button type="button" onClick={signOut} className="h-10 whitespace-nowrap rounded-full border   px-5 text-[13px] font-medium  transition-colors  focus-visible:outline-2 focus-visible:outline-offset-2 "><LogOut size={23} aria-hidden="true" />Sign Out</button>
               </div>
             </div>
 
           </header>
 
-          <div className={styles.content}>
-            <section aria-label="Query overview" className={styles.overview}>
+          <div className={`${styles.content} ${activeSection === "Dashboard" ? styles.dashboardHome : ""}`}>
+  {isAdmin && !['Dashboard', 'Customer Queries'].includes(activeSection) && (
+    <section className={styles.moduleWorkspace}>
+      <h2>{activeSection}</h2>
+      <p>Financial records are not connected yet.</p>
+    </section>
+  )}
+
+            {activeSection === 'Dashboard' && (
+<div className={styles.dashboardTop} data-admin={isAdmin}>
+{isAdmin && activeSection === 'Dashboard' && (<section className={styles.business}>
+  <div className={styles.performance}>
+    <h2>Business Performance</h2>
+    <div className={styles.financialMetrics}>
+      {[
+        ['Total Bookings', '—'],
+        ['Total Sales Value', '₹ —'],
+        ['Average Profit Margin', '— %'],
+        ['Actual Profit', '₹ —']
+      ].map(([label, value]) => (
+        <div key={label} className={styles.financialCard}>
+          <span>{label}</span>
+          <strong>{value}</strong>
+        </div>
+      ))}
+    </div>
+  </div>
+
+  <div className={styles.scoreboard}>
+    <h2>Team Scoreboard</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Total Bookings</th>
+          <th>Total Sales Value</th>
+        </tr>
+      </thead>
+      <tbody>
+        {['Sree', 'Subi'].map(name => (
+          <tr key={name}>
+            <td>{name}</td>
+            <td>—</td>
+            <td>₹ —</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</section>
+            )}
+
+            {activeSection === 'Dashboard' && (<section aria-label="Query overview" className={styles.overview}>
               {([
                 ['Total Queries', queries.length],
-                ['Draft', queries.filter(q => q.status === 'Draft').length],
-                ['Shared', queries.filter(q => q.status === 'Shared').length],
+                ['In Follow-up', queries.filter(q => q.status === 'Draft' || q.status === 'Shared').length],
                 ['Confirmed', queries.filter(q => q.status === 'Confirmed').length],
-                ['Dropped', queries.filter(q => q.status === 'Dropped').length],
+
                 ['Cancelled', queries.filter(q => q.status === 'Cancelled').length],
               ] as const).map(([label, count], index) => (
                 <div key={label} className={styles.kpi} data-kpi={index}>
                   {(() => {
-                    const Icon = [ClipboardList, FileText, Share2, CircleCheck, CircleX, CalendarX][index]
+                    const Icon = [ClipboardList, Share2, CircleCheck, CalendarX][index]
                     return <Icon size={31} strokeWidth={1.8} aria-hidden="true" />
                   })()}
-                  <span className={`font-sans text-[29px] leading-none tabular-nums ${index === 1 ? 'text-[#9c6f30]' : ''}`}>{count}</span>
+                  <span className={`font-sans text-[29px] leading-none tabular-nums ${index === 1 ? '' : ''}`}>{count}</span>
                   <span className="mt-1 text-[12px] font-medium">{label}</span>
                 </div>
               ))}
-            </section>
+            </section>)}
 
-            <section className={styles.queries}>
+
+</div>
+)}
+{isAdmin && activeSection === 'Dashboard' && (
+  <section className={styles.snapshots}>
+    {[
+      ['Client Accounts', ['Total Payable', 'Collected', 'Outstanding']],
+      ['Collections', ['Cash', 'UPI', 'Bank Transfer']],
+      ['Payments', ['Total Paid', 'Vendor Balance']],
+      ['Tax Ledger', ['GST Collected', 'TCS Collected', 'Tax Liability']],
+      ['Profit Sharing', ['Company · 40%', 'Gideon · 20%', 'Sree · 20%', 'Subi · 20%']]
+    ].map(([title, labels]) => (
+      <button
+        key={title as string}
+        type="button"
+        className={styles.snapshotCard}
+        onClick={() => setActiveSection(title as string)}
+      >
+        <div className={styles.snapshotHeading}>
+          <h2>{title}</h2>
+          <ArrowUpRight size={15} strokeWidth={1.5} />
+        </div>
+        {(labels as string[]).map(label => (
+          <div key={label} className={styles.snapshotRow}>
+            <span>{label}</span>
+            <strong>₹ —</strong>
+          </div>
+        ))}
+      </button>
+    ))}
+  </section>
+)}
+
+{activeSection === 'Customer Queries' && (<section className={styles.queries}>
               <div className="flex min-h-[69px] flex-wrap items-center justify-between gap-3 px-5 py-3">
                 <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
                   <h2 className="font-serif text-[27px] leading-none tracking-[-0.02em]">Customer Queries</h2>
-                  <p className="text-[12px] text-[#697b76]">{isAdmin ? 'All team enquiries' : 'Your enquiries'}</p>
+                  <p className="text-[12px] ">{isAdmin ? 'All team enquiries' : 'Your enquiries'}</p>
                 </div>
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <label className={styles.search}>
@@ -242,29 +340,29 @@ export default function DashboardClient({
                     placeholder="Search name, reference or destination"
                     value={search}
                     onChange={event => { setSearch(event.target.value); setPage(1) }}
-                    className="h-9 min-w-[210px] flex-1 rounded-full border border-[#dfd2c0] bg-white px-4 text-[13px] outline-none transition-colors placeholder:text-[#85958f] focus:border-[#b48c50] sm:w-[320px]"
+                    className="h-9 min-w-[210px] flex-1 rounded-full border   px-4 text-[13px] outline-none transition-colors   sm:w-[320px]"
                   />
                   </label>
                   <select
                     aria-label="Filter by status"
                     value={filter}
                     onChange={event => { setFilter(event.target.value); setPage(1) }}
-                    className="h-9 rounded-xl border border-[#dfd2c0] bg-white px-3 text-[13px] outline-none focus:border-[#b48c50]"
+                    className="h-9 rounded-xl border   px-3 text-[13px] outline-none "
                   >
                     <option value="All">All statuses</option>
                     {STATUSES.map(status => <option key={status} value={status}>{status}</option>)}
                   </select>
                 </div>
               </div>
-              {message && <p role="status" className="mx-5 mb-2 rounded-lg border border-[#e6d7bf] bg-[#fff5e5] px-3 py-2 text-[12px]">{message}</p>}
+              {message && <p role="status" className="mx-5 mb-2 rounded-lg border   px-3 py-2 text-[12px]">{message}</p>}
               {loading ? (
-                <p className="px-5 py-8 text-[13px] text-[#718080]">Loading customer queries…</p>
+                <p className="px-5 py-8 text-[13px] ">Loading customer queries…</p>
               ) : visible.length === 0 ? (
-                <p className="mx-5 mb-5 rounded-xl border border-dashed border-[#e1d0b9] px-4 py-8 text-center text-[13px] text-[#718080]">No matching queries. Create a query or adjust your search.</p>
+                <p className="mx-5 mb-5 rounded-xl border border-dashed  px-4 py-8 text-center text-[13px] ">No matching queries. Create a query or adjust your search.</p>
               ) : (
                 <div className={styles.queryList}>
                   <table className="w-full min-w-[1070px] border-collapse text-left text-[13px]">
-                    <thead className="bg-[#f3e9da] text-[#183e3b]">
+                    <thead className=" ">
                       <tr>
                         <th className="px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.045em]">Reference</th>
                         <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.045em]">Customer</th>
@@ -276,9 +374,9 @@ export default function DashboardClient({
                         <th className="px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.045em]">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#eee6da]">
+                    <tbody className="divide-y ">
                       {pageQueries.map(query => (
-                        <tr key={query.id} className="h-[39px] transition-colors hover:bg-[#f1f6f0]">
+                        <tr key={query.id} className="h-[39px] transition-colors ">
                           <td className="whitespace-nowrap px-4 py-1 text-[12px] font-semibold">{query.reference}</td>
                           <td className="max-w-[170px] truncate px-3 py-1 font-medium">{query.customer_name}</td>
                           <td className="max-w-[160px] truncate px-3 py-1">{query.destination}</td>
@@ -290,7 +388,7 @@ export default function DashboardClient({
                                 value={query.owner_id}
                                 disabled={busyId !== null}
                                 onChange={event => void updateQuery(query.id, { owner_id: event.target.value })}
-                                className="h-[29px] w-full max-w-[128px] rounded-lg border border-[#e3d8c9] bg-[#fffdf9] px-2 text-[12px] outline-none focus:border-[#b48c50] disabled:opacity-50"
+                                className="h-[29px] w-full max-w-[128px] rounded-lg border   px-2 text-[12px] outline-none  disabled:opacity-50"
                               >
                                 {!ownerNames.has(query.owner_id) && <option value={query.owner_id}>Unknown owner</option>}
                                 {members.map(member => <option key={member.user_id} value={member.user_id}>{member.username}</option>)}
@@ -304,14 +402,14 @@ export default function DashboardClient({
                               value={query.status}
                               disabled={busyId !== null}
                               onChange={event => void updateQuery(query.id, { status: event.target.value as QueryStatus })}
-                              className={`h-[29px] w-full max-w-[126px] rounded-full border px-2 text-[12px] font-semibold outline-none focus:border-[#b48c50] disabled:opacity-50 ${query.status === 'Shared' ? 'border-[#b8d7d5] bg-[#dceceb] text-[#184d4a]' : query.status === 'Confirmed' ? 'border-[#c6d7b8] bg-[#e2ebd8] text-[#3a5c31]' : query.status === 'Dropped' ? 'border-[#eac4b9] bg-[#f8ddd6] text-[#91453c]' : query.status === 'Cancelled' ? 'border-[#ded5df] bg-[#ebe4ed] text-[#644d68]' : 'border-[#efd9b3] bg-[#fbe8ca] text-[#765222]'}`}
+                              className={`h-[29px] w-full max-w-[126px] rounded-full border px-2 text-[12px] font-semibold outline-none  disabled:opacity-50 ${query.status === 'Shared' ? '  ' : query.status === 'Confirmed' ? '  ' : query.status === 'Dropped' ? '  ' : query.status === 'Cancelled' ? '  ' : '  '}`}
                             >
                               {STATUSES.map(status => <option key={status} value={status}>{status}</option>)}
                             </select>
                           </td>
-                          <td className="whitespace-nowrap px-3 py-1 text-[12px] text-[#5c706a]">{activityLabel(query.updated_at)}</td>
+                          <td className="whitespace-nowrap px-3 py-1 text-[12px] ">{activityLabel(query.updated_at)}</td>
                           <td className="px-4 py-1">
-                            <Link href={`/team/queries/${query.id}/quotes`} className="inline-flex h-[28px] min-w-[62px] items-center justify-center rounded-full border border-[#b98b48] bg-[#fffaf3] px-3 text-[12px] font-semibold transition-colors hover:bg-[#f8eacb] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b98b48]">Open</Link>
+                            <Link href={`/team/queries/${query.id}`} className="inline-flex h-[28px] min-w-[62px] items-center justify-center rounded-full border   px-3 text-[12px] font-semibold transition-colors  focus-visible:outline-2 focus-visible:outline-offset-2 ">Open</Link>
                           </td>
                         </tr>
                       ))}
@@ -319,31 +417,31 @@ export default function DashboardClient({
                   </table>
                 </div>
               )}
-              <div className="flex min-h-[49px] flex-wrap items-center justify-between gap-3 border-t border-[#eadfd0] px-5 py-2.5">
-                <p className="text-[12px] text-[#667d77]">
+              <div className="flex min-h-[49px] flex-wrap items-center justify-between gap-3 border-t  px-5 py-2.5">
+                <p className="text-[12px] ">
                   {visible.length === 0 ? 'No matching queries' : `Showing ${(currentPage - 1) * pageSize + 1}–${Math.min(currentPage * pageSize, visible.length)} of ${visible.length} queries`}
                 </p>
                 {totalPages > 1 ? (
                   <nav aria-label="Query pages" className="flex items-center gap-1.5 text-[12px]">
-                    <button type="button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)} className="h-8 rounded-full border border-[#e1d2bd] px-3 disabled:opacity-40">Prev</button>
+                    <button type="button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)} className="h-8 rounded-full border  px-3 disabled:opacity-40">Prev</button>
                     {pageStart > 1 && <>
-                      <button type="button" onClick={() => setPage(1)} className="h-8 min-w-8 rounded-lg px-2 hover:bg-[#f2e7d4]">1</button>
+                      <button type="button" onClick={() => setPage(1)} className="h-8 min-w-8 rounded-lg px-2 ">1</button>
                       {pageStart > 2 && <span className="px-1">…</span>}
                     </>}
                     {pageNumbers.map(number => (
-                      <button type="button" key={number} onClick={() => setPage(number)} aria-current={number === currentPage ? 'page' : undefined} className={`h-8 min-w-8 rounded-lg px-2 font-semibold ${number === currentPage ? 'bg-[#004b45] text-white' : 'hover:bg-[#f2e7d4]'}`}>{number}</button>
+                      <button type="button" key={number} onClick={() => setPage(number)} aria-current={number === currentPage ? 'page' : undefined} className={`h-8 min-w-8 rounded-lg px-2 font-semibold ${number === currentPage ? ' text-white' : ''}`}>{number}</button>
                     ))}
                     {pageStart + pageNumbers.length - 1 < totalPages && <>
                       {pageStart + pageNumbers.length < totalPages && <span className="px-1">…</span>}
-                      <button type="button" onClick={() => setPage(totalPages)} className="h-8 min-w-8 rounded-lg px-2 hover:bg-[#f2e7d4]">{totalPages}</button>
+                      <button type="button" onClick={() => setPage(totalPages)} className="h-8 min-w-8 rounded-lg px-2 ">{totalPages}</button>
                     </>}
-                    <button type="button" disabled={currentPage === totalPages} onClick={() => setPage(currentPage + 1)} className="h-8 rounded-full border border-[#e1d2bd] px-3 disabled:opacity-40">Next</button>
+                    <button type="button" disabled={currentPage === totalPages} onClick={() => setPage(currentPage + 1)} className="h-8 rounded-full border  px-3 disabled:opacity-40">Next</button>
                   </nav>
                 ) : (
-                  <p className="text-[11px] text-[#7d8d86]">Changes saved to Supabase</p>
+                  <p className="text-[11px] ">Changes saved to Supabase</p>
                 )}
               </div>
-            </section>
+            </section>)}
           </div>
         </div>
       </div>

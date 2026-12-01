@@ -22,13 +22,14 @@ export function useTeamQuote<T extends QuoteShape>(queryId: string, quoteId: str
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const queue = useRef<Promise<void>>(Promise.resolve())
   const version = useRef(0)
+  const dirty = useRef(false)
 
   const flush = useCallback(async (): Promise<boolean> => {
     if (timer.current) clearTimeout(timer.current)
     timer.current = null
     const snapshot = latest.current
     if (!snapshot) return false
-    const currentVersion = ++version.current
+    const currentVersion = version.current
     const operation = queue.current.then(async () => {
       if (!snapshot.vendorName.trim()) throw new Error('Enter the vendor name before saving.')
       const { data, error } = await supabase.from('team_vendor_quotes')
@@ -47,7 +48,12 @@ export function useTeamQuote<T extends QuoteShape>(queryId: string, quoteId: str
     queue.current = operation.catch(() => {})
     try {
       await operation
-      if (currentVersion === version.current) setMessage('Changes saved to Supabase.')
+      if (currentVersion === version.current) {
+        dirty.current = false
+        setMessage('Changes saved to Supabase.')
+      } else {
+        return flush()
+      }
       return true
     } catch (error) {
       setMessage(error instanceof Error ? `Save failed: ${error.message}` : 'Save failed.')
@@ -57,6 +63,8 @@ export function useTeamQuote<T extends QuoteShape>(queryId: string, quoteId: str
 
   const saveQuote = useCallback((next: T) => {
     latest.current = next
+    version.current += 1
+    dirty.current = true
     setQuote(next)
     setMessage('Saving changes…')
     if (timer.current) clearTimeout(timer.current)
@@ -111,6 +119,28 @@ export function useTeamQuote<T extends QuoteShape>(queryId: string, quoteId: str
       if (timer.current) void flush()
     }
   }, [queryId, quoteId, supabase, flush])
+
+  useEffect(() => {
+    const warn = (event: BeforeUnloadEvent) => {
+      if (!dirty.current) return
+      event.preventDefault()
+      event.returnValue = ''
+    }
+
+    const saveWhenHidden = () => {
+      if (document.visibilityState === 'hidden' && dirty.current) {
+        void flush()
+      }
+    }
+
+    window.addEventListener('beforeunload', warn)
+    document.addEventListener('visibilitychange', saveWhenHidden)
+
+    return () => {
+      window.removeEventListener('beforeunload', warn)
+      document.removeEventListener('visibilitychange', saveWhenHidden)
+    }
+  }, [flush])
 
   const appendAiOptions = useCallback(async (
     newOptions: unknown[],

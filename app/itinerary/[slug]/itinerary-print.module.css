@@ -247,7 +247,7 @@
 
 @page { size: A4 portrait; margin: 12mm 12mm 15mm; }
 @media print {
-  :global(html), :global(body) { margin: 0 !important; padding: 0 !important; background: #fffdf8 !important; }
+  :global(html):has(.canvas), :global(body):has(.canvas) { margin: 0 !important; padding: 0 !important; background: #fffdf8 !important; }
   .canvas { padding: 0; background: #fffdf8; min-height: 0; }
   .document { max-width: none; width: 100%; overflow: visible; background: transparent; box-shadow: none; }
   .content { position: relative; z-index: 1; }
@@ -308,4 +308,870 @@
   }
   .sectionTitle, .hotel, .footer { break-inside: avoid; }
   .sectionTitle { break-after: avoid; }
+}
+
+/* Cinematic luxury editorial */
+
+.canvas {
+  background: #141b19;
+}
+
+.document {
+  background: #f7f5ef;
+  color: #262d29;
+}
+
+.masthead {
+  background: #f7f5ef;
+  border: none;
+}
+
+.masthead::after,
+.heroWithoutImage::after,
+.goldAccent,
+.sectionRule,
+.hotel::before {
+  display: none;
+}
+
+.hero {
+  min-height: 420px;
+}
+
+.heroWithoutImage {
+  color: #f7f5ef;
+  background: linear-gradient(125deg, #172522, #35423a);
+}
+
+.heroWithImage::before {
+  background: linear-gradient(90deg,
+    rgba(10,20,18,.83),
+    rgba(10,20,18,.40) 60%,
+    rgba(10,20,18,.16));
+}
+
+.heroCopy h1 {
+  font-family: var(--font-cormorant-garamond), Georgia, serif;
+  font-weight: 400;
+}
+
+.tripCard {
+  background: rgba(15,23,20,.38);
+  color: #f7f5ef;
+  border: 1px solid rgba(255,255,255,.30);
+  box-shadow: none;
+}
+
+.tripCardKicker,
+.tripRow span {
+  color: #e5e2d8;
+}
+
+.sectionTitle {
+  background: transparent;
+  color: #262d29;
+  padding: 0;
+}
+
+.sectionTitle h2 {
+  font-family: var(--font-cormorant-garamond), Georgia, serif;
+  font-size: 36px;
+}
+
+.sectionKicker,
+.reference span,
+.hotelKicker,
+.dayLocation,
+.detailLabel,
+.footerLabel,
+.priceIntroLabel {
+  color: #777e72;
+}
+
+.dayCard,
+.stayCard,
+.costCard {
+  background: #efede5;
+  border: 0;
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+.dayNumber {
+  background: #29362e;
+  color: #f7f5ef;
+}
+
+.costTable thead {
+  background: #e2e3da;
+}
+
+.costTable thead th {
+  color: #303a32;
+}
+
+.costTable .subtotalRow {
+  background: #e6e7df;
+}
+
+.costTable tfoot th,
+.costTable tfoot td {
+  background: #26352e;
+  color: #f7f5ef;
+}
+
+.activityList li::before,
+.bulletList li::before {
+  background: #66756a;
+}
+
+.footer {
+  border-color: #d8d9d0;
+}
+
+@media print {
+  .canvas, .document {
+    background: #f7f5ef;
+  }
+
+  .hero {
+    min-height: 290px;
+    break-inside: avoid;
+  }
+
+  .section {
+    padding-top: 25px;
+  }
+
+  .sectionTitle h2 {
+    font-size: 28px;
+  }
+
+  .costCard {
+    break-inside: avoid;
+  }
+
+  .sectionTitle, .hero, .tripCard,
+  .dayCard, .stayCard, .costTable {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
+
+/* Full-page cinematic cover */
+.hero {
+  aspect-ratio: 210 / 297;
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  padding: 42px;
+}
+
+.hero .masthead {
+  position: relative;
+  z-index: 2;
+  background: transparent;
+  padding: 0;
+  min-height: 0;
+}
+
+.hero .brand {
+  width: 220px;
+}
+
+.hero .reference span,
+.hero .reference strong {
+  color: #f7f5ef;
+}
+
+.heroCopy {
+  max-width: 85%;
+}
+
+.heroCopy h1 {
+  font-size: clamp(42px, 6vw, 72px);
+  color: #f7f5ef;
+}
+
+.tripCard {
+  width: 100%;
+  flex: none;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: #f7f5ef;
+}
+
+.tripCardKicker {
+  display: none;
+}
+
+@media print {
+  .hero {
+    aspect-ratio: auto;
+    height: 267mm;
+    min-height: 0;
+    padding: 12mm;
+    break-inside: avoid;
+    break-after: page;
+  }
+
+  .heroCopy h1 {
+    font-size: 48pt;
+  }
+}
+
+/* Full-page cinematic cover */
+.hero {
+  aspect-ratio: 210 / 297;
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  padding: 42px;
+}
+
+.hero .masthead {
+  position: relative;
+  z-index: 2;
+  background: transparent;
+  padding: 0;
+  min-height: 0;
+}
+
+.hero .brand {
+  width: 220px;
+}
+
+.hero .reference span,
+.hero .reference strong {
+  color: #f7f5ef;
+}
+
+.heroCopy {
+  max-width: 85%;
+}
+
+.heroCopy h1 {
+  font-size: clamp(42px, 6vw, 72px);
+  color: #f7f5ef;
+}
+
+.tripCard {
+  width: 100%;
+  flex: none;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: #f7f5ef;
+}
+
+.tripCardKicker {
+  display: none;
+}
+
+@media print {
+  .hero {
+    aspect-ratio: auto;
+    height: 267mm;
+    min-height: 0;
+    padding: 12mm;
+    break-inside: avoid;
+    break-after: page;
+  }
+
+  .heroCopy h1 {
+    font-size: 48pt;
+  }
+}
+
+/* Cream editorial cover masthead */
+.hero .masthead {
+  background: #f7f5ef;
+  margin: -42px -42px 0;
+  padding: 24px 42px;
+}
+
+.hero .reference span,
+.hero .reference strong {
+  color: #202522;
+}
+
+@media print {
+  .hero .masthead {
+    margin: -12mm -12mm 0;
+    padding: 6mm 12mm;
+  }
+}
+
+/* Luxury editorial readability */
+.hero .masthead {
+  background: #e7d9bf;
+}
+
+.dayDetails h3 { font-size: 34px; }
+
+.dayDescription,
+.activityParagraph,
+.activityList li {
+  font-size: 20px;
+  line-height: 1.65;
+}
+
+.overnight { font-size: 18px; }
+.dayLocation, .detailLabel { font-size: 14px; }
+
+.costTable { font-size: 20px; }
+.costTable thead th { font-size: 16px; }
+.priceNote, .rowDetail { font-size: 16px; }
+.priceIntro p { font-size: 19px; }
+
+.hotelWithPhoto {
+  grid-template-columns: 220px minmax(0, 1fr) auto;
+}
+
+.hotelPhoto {
+  width: 220px;
+  height: 155px;
+}
+
+@media screen and (max-width: 700px) {
+  .dayDetails h3 { font-size: 29px; }
+  .dayDescription, .activityParagraph,
+  .activityList li { font-size: 18px; }
+  .costTable { min-width: 480px; font-size: 16px; }
+  .costTable thead th { font-size: 13px; }
+  .hotelWithPhoto { grid-template-columns: minmax(0, 1fr); }
+  .hotelPhoto { width: 100%; height: 190px; }
+}
+
+@media print {
+  .dayDetails h3 { font-size: 23pt; }
+  .dayDescription, .activityParagraph,
+  .activityList li { font-size: 12.5pt; }
+  .overnight { font-size: 12pt; }
+  .costTable { font-size: 13pt; }
+  .costTable thead th { font-size: 11.5pt; }
+  .costTable th, .costTable td { padding-left: 7px; padding-right: 7px; }
+  .priceNote, .rowDetail { font-size: 11pt; }
+  .hotelWithPhoto {
+    grid-template-columns: 140px minmax(0, 1fr) auto;
+  }
+  .hotelPhoto { width: 140px; height: 105px; }
+}
+
+/* Final cover and pricing refinements */
+.hero .masthead { background: #f7f5ef; }
+
+.prepared strong {
+  font-size: 1.6em;
+  font-weight: 500;
+}
+
+.tripRow {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.tripRow small {
+  font-size: 10px;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  font-weight: 400;
+  color: #ddd9ce;
+}
+
+.tripRow strong { font-weight: 500; }
+
+.costTable { font-size: 14px; }
+.costTable thead th,
+.priceNote, .rowDetail { font-size: 12px; }
+.priceIntro p { font-size: 14px; }
+
+@media screen and (max-width: 700px) {
+  .costTable { font-size: 13px; }
+}
+
+@media print {
+  .costTable { font-size: 10pt; }
+  .costTable thead th,
+  .priceNote, .rowDetail { font-size: 9pt; }
+}
+
+/* Typography fine-tuning */
+.costTable { font-size: 16.8px; }
+.costTable thead th,
+.priceNote, .rowDetail { font-size: 14.4px; }
+.priceIntro p { font-size: 16.8px; }
+
+.dayDescription,
+.activityParagraph,
+.activityList li { font-size: 17px; }
+
+.dayNumber { font-size: 10.5px; }
+
+.bulletList li,
+.notes { font-size: 13.65px; }
+
+@media screen and (max-width: 700px) {
+  .costTable { font-size: 15.6px; }
+  .dayDescription,
+  .activityParagraph,
+  .activityList li { font-size: 15.3px; }
+}
+
+@media print {
+  .costTable { font-size: 12pt; }
+  .costTable thead th,
+  .priceNote, .rowDetail { font-size: 10.8pt; }
+
+  .dayDescription,
+  .activityParagraph,
+  .activityList li { font-size: 10.625pt; }
+
+  .bulletList li,
+  .notes { font-size: 11.55px; }
+}
+
+/* Living Atlas cover typography */
+.heroCopy h1 {
+  font-family: var(--font-catamaran, Arial), sans-serif;
+  font-weight: 600;
+  letter-spacing: -.045em;
+}
+
+/* Clean ivory PDF page margins */
+@media print {
+  @page {
+    background-color: #f7f5ef;
+  }
+
+  :global(html):has(.canvas),
+  :global(body):has(.canvas) {
+    background: #f7f5ef !important;
+    color-scheme: light !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+
+  .canvas {
+    background: #f7f5ef !important;
+  }
+}
+
+
+
+
+
+/* Editorial daily itinerary */
+.dayHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.dayDetails .dayHeading h3 {
+  margin: 0;
+}
+
+.dayHeading .dayLocation {
+  text-align: right;
+  text-transform: uppercase;
+  letter-spacing: .16em;
+  font-weight: 500;
+}
+
+.overnight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.overnight svg {
+  flex-shrink: 0;
+}
+
+/* Editorial booking and closing page */
+
+.bookingGrid {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 12px;
+}
+
+.bookingCard {
+  min-width: 0;
+}
+
+.bookingCard h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 19px;
+  font-weight: 500;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(40,40,40,.12);
+}
+
+.bookingCard h3 svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  stroke-width: 1.4;
+}
+
+.bankDetails dt {
+  font-size: 10px;
+  opacity: .65;
+  margin-bottom: 2px;
+}
+
+.bankDetails dd {
+  font-size: 13px;
+  font-weight: 500;
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+
+.bookingTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.bookingTable td {
+  padding: 7px 0;
+  border-bottom: 1px solid rgba(40,40,40,.10);
+}
+
+.bookingTable td:last-child {
+  text-align: right;
+  padding-left: 8px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.bookingSmall {
+  font-size: 11px;
+  line-height: 1.5;
+  margin-top: 10px;
+}
+
+.bookingNotes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin-top: 16px;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.thankYou {
+  text-align: center;
+  padding: 42px 0 30px;
+}
+
+.thankYou h2 {
+  font-size: 46px;
+  font-style: italic;
+  font-weight: 400;
+}
+
+.thankYou p {
+  font-size: 16px;
+}
+
+.thankYou span {
+  display: block;
+  margin-top: 10px;
+  font-size: 10px;
+  letter-spacing: .24em;
+}
+
+.closingFooter {
+  border-top: 1px solid rgba(40,40,40,.15);
+  padding: 16px 0;
+  text-align: center;
+}
+
+.closingContacts,
+.closingSocials {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.closingContacts {
+  font-size: 12px;
+}
+
+.closingSocials {
+  margin-top: 14px;
+}
+
+.closingSocials svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.5;
+}
+
+@media screen and (max-width: 700px) {
+  .bookingGrid,
+  .bookingNotes {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  .bookingClosing {
+    break-before: page;
+    page-break-before: always;
+    margin-top: 0;
+    padding-top: 0;
+  }
+
+  .bookingGrid,
+  .bookingNotes,
+  .thankYou,
+  .closingFooter {
+    break-inside: avoid;
+  }
+
+  .bookingCard {
+    padding: 10px;
+  }
+
+  .bookingCard h3 {
+    font-size: 13pt;
+  }
+
+  .bookingTable,
+  .bankDetails dd {
+    font-size: 10pt;
+  }
+
+  .bookingNotes,
+  .bookingSmall {
+    font-size: 9pt;
+  }
+}
+
+/* Balanced editorial closing layout */
+
+.bookingGrid {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 16px;
+}
+
+.bookingGrid > .bookingCard:first-child {
+  grid-column: 1 / -1;
+  width: 65%;
+  justify-self: center;
+}
+
+.bookingGrid > .bookingCard:first-child h3 {
+  justify-content: center;
+}
+
+.bankDetails {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: baseline;
+  gap: 7px 16px;
+}
+
+.bankDetails dt {
+  font-size: 14px;
+  margin: 0;
+}
+
+.bankDetails dd {
+  font-size: 16px;
+  margin: 0;
+  text-align: right;
+}
+
+.bookingCard h3 {
+  font-size: 23px;
+}
+
+.bookingTable {
+  font-size: 16.8px;
+}
+
+@media screen and (max-width: 700px) {
+  .bookingGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .bookingGrid > .bookingCard:first-child {
+    width: 100%;
+  }
+}
+
+@media print {
+  .bookingGrid {
+    gap: 10px;
+  }
+
+  .bookingCard h3 {
+    font-size: 15pt;
+  }
+
+  .bankDetails dt,
+  .bankDetails dd,
+  .bookingTable {
+    font-size: 11pt;
+  }
+
+  .bankDetails {
+    gap: 4px 10px;
+  }
+
+  .bookingTable td {
+    padding: 4px 0;
+  }
+
+  .thankYou {
+    padding: 25px 0 20px;
+  }
+}
+
+
+/* Final closing page spacing */
+
+.bookingGrid {
+  row-gap: 28px;
+}
+
+.bookingNotes {
+  margin-top: 22px;
+}
+
+.thankYou {
+  padding: 55px 0 35px;
+}
+
+.closingFooter {
+  padding: 18px 0 10px;
+}
+
+@media print {
+  .bookingClosing {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    min-height: 255mm;
+    margin-bottom: 0;
+  }
+
+  .bookingGrid {
+    row-gap: 7mm;
+  }
+
+  .bookingNotes {
+    margin-top: 5mm;
+  }
+
+  .thankYou {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 12mm 0 8mm;
+  }
+
+  .closingFooter {
+    margin-top: auto;
+    padding: 5mm 0 2mm;
+  }
+}
+
+
+/* Closing footer breathing space */
+.closingFooter {
+  margin-bottom: 24px;
+}
+
+@media print {
+  .bookingClosing {
+    min-height: 245mm;
+  }
+
+  .closingFooter {
+    margin-bottom: 5mm;
+  }
+}
+
+
+/* Final editorial closing page */
+
+.bookingGrid {
+  margin-top: 24px;
+}
+
+.thankYou h2 {
+  font-family: var(--font-catamaran, Arial), sans-serif;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: -.045em;
+}
+
+@media print {
+  .bookingClosing {
+    min-height: 265mm;
+    margin-block: 0;
+    padding-block: 0;
+  }
+
+  .bookingGrid {
+    margin-top: 7mm;
+  }
+
+  .closingFooter {
+    margin-top: auto;
+    margin-bottom: 0;
+    padding-bottom: 2mm;
+    break-inside: avoid;
+  }
+}
+
+
+/* Remove exposed cover masthead edge */
+.hero .masthead {
+  border: none !important;
+  outline: none !important;
+  box-shadow: 0 -3px 0 0 #f7f5ef !important;
+}
+
+@media print {
+  .hero {
+    border: none !important;
+    outline: none !important;
+  }
+
+  .hero .masthead::after {
+    display: block !important;
+    content: '';
+    position: absolute;
+    top: -3px;
+    left: 0;
+    right: 0;
+    width: auto;
+    height: 4px;
+    background: #f7f5ef;
+    border: none;
+    border-radius: 0;
+    transform: none;
+  }
 }

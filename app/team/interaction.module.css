@@ -1,0 +1,18 @@
+
+.workspace { display: contents; }
+
+.workspace button:not(:disabled) {
+  transition: scale 140ms ease, filter 140ms ease;
+}
+
+.workspace button:not(:disabled):active {
+  scale: .95;
+  filter: brightness(.85);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace button {
+    transition: none !important;
+    animation: none !important;
+  }
+}

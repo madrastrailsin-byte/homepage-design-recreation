@@ -11,6 +11,7 @@ export default function AiQuotationImport({
   onApply: (draft: unknown[], reviewItems: string[]) => Promise<boolean>
 }) {
   const [sourceText, setSourceText] = useState('')
+  const [pdf, setPdf] = useState<File | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [draft, setDraft] = useState<unknown[] | null>(null)
@@ -20,7 +21,7 @@ export default function AiQuotationImport({
   const [applying, setApplying] = useState(false)
 
   async function extract() {
-    if (!sourceText.trim() || loading) return
+    if ((!pdf && !sourceText.trim()) || loading || applying) return
     setLoading(true)
     setError('')
     setDraft(null)
@@ -29,11 +30,24 @@ export default function AiQuotationImport({
     setApplied(false)
 
     try {
+      const form = new FormData()
+
+      if (pdf) {
+        form.append('queryId', queryId)
+        form.append('quoteId', quoteId)
+        form.append('file', pdf)
+      }
+
       const response = await fetch('/api/team/extract-quotation', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ queryId, quoteId, sourceText }),
+        ...(pdf ? {
+          body: form,
+        } : {
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ queryId, quoteId, sourceText }),
+        }),
       })
+
       const result = await response.json()
 
       if (!response.ok) throw new Error(result.error || 'Extraction failed.')
@@ -57,10 +71,42 @@ export default function AiQuotationImport({
       <p className="text-xs uppercase tracking-[0.18em] text-[#96794c]">
         AI Quotation Import
       </p>
-      <h2 className="mt-2 font-serif text-2xl">Paste Vendor Quotation</h2>
+      <h2 className="mt-2 font-serif text-2xl">Upload Supplier Quotation</h2>
       <p className="mt-2 text-sm text-[#718080]">
         Extract supplier details for review. Nothing is saved automatically.
       </p>
+
+      <div className="mt-4 rounded-lg border border-dashed border-[#b79b69] bg-[#f6f3eb] p-4">
+        <label className="block text-sm font-semibold">
+          Upload supplier PDF
+          <input
+            type="file"
+            accept=".pdf,application/pdf"
+            disabled={loading || applying}
+            className="mt-2 block w-full text-sm"
+            onChange={event => {
+              const file = event.target.files?.[0] ?? null
+              setDraft(null)
+              setIssues([])
+              setResolutions([])
+              setApplied(false)
+              setError('')
+              if (file && file.size > 4000000) {
+                setError('PDF must be under 4 MB.')
+                setPdf(null)
+                event.target.value = ''
+                return
+              }
+              setPdf(file)
+            }}
+          />
+        </label>
+        <p className="mt-2 text-xs text-[#718080]">
+          PDF · Maximum 4 MB
+        </p>
+      </div>
+
+      <p className="mt-4 text-sm">Or paste supplier quotation text:</p>
 
       <textarea
         aria-label="Vendor quotation"
@@ -75,7 +121,7 @@ export default function AiQuotationImport({
       <button
         type="button"
         onClick={() => void extract()}
-        disabled={loading || !sourceText.trim()}
+        disabled={loading || applying || (!pdf && !sourceText.trim())}
         className="mt-4 rounded-full bg-[#123c3e] px-7 py-3 text-sm text-white disabled:opacity-50"
       >
         {loading ? 'Extracting…' : 'Extract with AI'}

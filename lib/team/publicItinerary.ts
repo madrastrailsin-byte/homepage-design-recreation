@@ -4,16 +4,18 @@ export type PublicDay = {
   title: string; location: string; description: string; activities: string;
   overnight: string; imageUrl: string
 }
-export type PublicHotel = { city: string; name: string; stars: string; nights: number }
+export type PublicHotel = { city: string; name: string; stars: string; nights: number; imageUrl?: string }
 export type PublicOption = {
   name: string
   hotels: PublicHotel[]
   prices: {
+    landBeforeTax?: number
+    flightsBeforeTax?: number
     totalWithFlights: number
     totalWithoutFlights: number
     gst?: number
     tcs?: number
-    perPerson: Array<{ label: string; count: number; withFlights: number; withoutFlights: number }>
+    perPerson: Array<{ label: string; count: number; landBeforeTax?: number; withFlights: number; withoutFlights: number }>
   }
 }
 export type PublicItineraryPayload = {
@@ -33,7 +35,7 @@ type DraftInput = {
 }
 type QueryInput = { customer_name: string; reference: string; destination: string; travel_date: string }
 type QuoteInput = {
-  options: Array<{ id: string; name: string; hotels: Array<{ id: string; city: string; name: string; stars: string; nights: number }> }>
+  options: Array<{ id: string; name: string; hotels: Array<{ id: string; city: string; name: string; stars: string; nights: number; imageUrl?: string }> }>
   travellers?: unknown
 }
 
@@ -59,7 +61,9 @@ function validDate(value: string): boolean {
 }
 
 /** Explicit customer-facing allowlist: never serialize quote costs, supplier, markup or FX. */
-export function buildPublicPayload(draft: DraftInput, query: QueryInput, quote: QuoteInput, consultant?: { name: string; phone: string }): PublicItineraryPayload {
+export function buildPublicPayload(draft: DraftInput, query: QueryInput, quote: QuoteInput, consultant?: { name: string; phone: string },
+  mode: 'publish' | 'preview' = 'publish'): PublicItineraryPayload {
+  if (mode === 'publish') {
   if (!clean(draft.title)) throw new Error('Enter an itinerary title before publishing.')
   if (!clean(draft.introduction)) throw new Error('Enter the welcome overview before publishing.')
   if (!validDate(draft.validityDate)) throw new Error('Set a valid quotation expiry date before publishing.')
@@ -71,6 +75,8 @@ export function buildPublicPayload(draft: DraftInput, query: QueryInput, quote: 
   if (!clean(draft.inclusions) || !clean(draft.exclusions)) {
     throw new Error('Confirm package inclusions and exclusions before publishing.')
   }
+  }
+
   if (!quote.options.length) throw new Error('Add package options before publishing.')
   if (!draft.prices || draft.prices.fingerprint !== pricingFingerprint(quote.options, quote.travellers)) {
     throw new Error('Customer prices are missing or outdated. Save them again in Pricing Calculator.')
@@ -88,15 +94,24 @@ export function buildPublicPayload(draft: DraftInput, query: QueryInput, quote: 
       hotels: option.hotels.map(hotel => ({
         city: clean(hotel.city), name: clean(hotel.name), stars: clean(hotel.stars),
         nights: Number.isFinite(hotel.nights) ? hotel.nights : 0,
+        imageUrl: safeImage(hotel.imageUrl || ''),
       })),
       prices: {
         totalWithFlights: positiveMoney(price.totalWithFlights),
+        ...(typeof price.landBeforeTax === 'number'
+          ? { landBeforeTax: positiveMoney(price.landBeforeTax) } : {}),
+        ...(typeof price.flightsBeforeTax === 'number'
+          ? { flightsBeforeTax: positiveMoney(price.flightsBeforeTax) } : {}),
+
         totalWithoutFlights: positiveMoney(price.totalWithoutFlights),
         ...(typeof price.gst === 'number' ? { gst: positiveMoney(price.gst) } : {}),
         ...(typeof price.tcs === 'number' ? { tcs: positiveMoney(price.tcs) } : {}),
         perPerson: price.perPerson.map(p => ({
           label: clean(p.label), count: p.count,
           withFlights: positiveMoney(p.withFlights),
+          ...(typeof p.landBeforeTax === 'number'
+            ? { landBeforeTax: positiveMoney(p.landBeforeTax) } : {}),
+
           withoutFlights: positiveMoney(p.withoutFlights),
         })),
       },

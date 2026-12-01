@@ -1,3 +1,4 @@
+
 import { Suspense } from 'react'
 import ForexSection, { ForexSectionPlaceholder } from '@/components/ForexSection'
 import Navigation from '@/components/Navigation'
@@ -21,6 +22,7 @@ export default function Home() {
       <VisaConcierge />
       <ExperiencesSection />
       <Footer />
+
     </main>
   )
 }
