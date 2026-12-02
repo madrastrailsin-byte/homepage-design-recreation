@@ -43,7 +43,7 @@ export async function generateMetadata({ params, searchParams }: ShareMetadataPa
   const image = {
     url: useSquare ? `${itineraryPath}/share-image` : useThumbnail ? resizedCover : cover,
     alt: isDefaultCover ? 'MadrasTrails itinerary cover' : `${destination} itinerary cover`,
-    ...(useSquare ? { type: 'image/jpeg', width: 300, height: 300 } : {}),
+    ...(useSquare ? { type: 'image/png', width: 300, height: 300 } : {}),
     ...(isDefaultCover && !useThumbnail && !useSquare ? { type: 'image/jpeg', width: 1086, height: 1448 } : {}),
   }
 

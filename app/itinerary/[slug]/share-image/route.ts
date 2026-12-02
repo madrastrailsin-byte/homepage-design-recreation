@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
-import sharp from 'sharp'
+import { createElement } from 'react'
+import { ImageResponse } from 'next/og'
 import { isUploadedItineraryCover, lookup } from '../lookup'
 
 export const runtime = 'nodejs'
@@ -13,6 +14,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
   const cover = result.itinerary.heroImageUrl
   try {
     let source: Buffer
+    let contentType = 'image/jpeg'
     if (!cover) {
       source = await readFile(path.join(process.cwd(), 'public/images/itinerary-default-cover.jpg'))
     } else {
@@ -21,20 +23,24 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
         redirect: 'error',
         signal: AbortSignal.timeout(8000),
       })
-      if (!image.ok || !image.headers.get('content-type')?.startsWith('image/')) {
+      const imageType = image.headers.get('content-type')?.split(';')[0]
+      if (!image.ok || !imageType || !['image/jpeg', 'image/png', 'image/webp'].includes(imageType)) {
         return new Response(null, { status: 502 })
       }
+      contentType = imageType
       source = Buffer.from(await image.arrayBuffer())
       if (source.length > 5_000_000) return new Response(null, { status: 502 })
     }
-    const thumbnail = await sharp(source, { limitInputPixels: 40_000_000 })
-      .rotate()
-      .resize(300, 300, { fit: 'cover' })
-      .jpeg({ quality: 82 })
-      .toBuffer()
-    return new Response(new Uint8Array(thumbnail), {
-      headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' },
-    })
+    return new ImageResponse(
+      createElement('img', {
+        src: `data:${contentType};base64,${source.toString('base64')}`,
+        alt: '',
+        width: 300,
+        height: 300,
+        style: { objectFit: 'cover' },
+      }),
+      { width: 300, height: 300, headers: { 'Cache-Control': 'no-store' } },
+    )
   } catch {
     return new Response(null, { status: 502 })
   }
