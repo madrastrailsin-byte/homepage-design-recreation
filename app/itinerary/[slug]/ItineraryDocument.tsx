@@ -360,16 +360,6 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
                 </article>
               })}
             </div>
-            {p.importantNotes && (
-              <div className={`${styles.mobilePricing} ${styles.mobileImportantNotes}`}>
-                <div className={styles.sectionTitle}><div><p className={styles.sectionKicker}>GOOD TO KNOW</p><h2 className="font-serif">Important Information</h2></div><span className={styles.sectionRule} /></div>
-                <ul className={styles.bulletList}>
-                  {p.importantNotes.split(/\r?\n/).map(line => line.trim().replace(/^(?:[•●▪‣]\s*|[-*]\s+|\d+[.)]\s+)/, '')).filter(Boolean).map((note, index) => (
-                    <li key={index}>{note}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
           </section>
 
           <section className={`${styles.section} ${styles.termsSection}`}>
@@ -382,9 +372,14 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
             <ul className={styles.bulletList}>{p.exclusions.map((item, index) => <li key={index}>{item}</li>)}</ul>
           </section>
 
-          {p.importantNotes && <section className={`${styles.section} ${styles.termsSection} ${styles.desktopPricing}`}>
+          {p.importantNotes && <section className={`${styles.section} ${styles.termsSection}`}>
             <div className={styles.sectionTitle}><div><p className={styles.sectionKicker}>GOOD TO KNOW</p><h2 className="font-serif">Important Information</h2></div><span className={styles.sectionRule} /></div>
-            <p className={styles.notes}>{p.importantNotes}</p>
+            <ul className={`${styles.bulletList} ${styles.screenNotes}`}>
+              {p.importantNotes.split(/\r?\n/).map(line => line.trim().replace(/^(?:[•●▪‣]\s*|[-*]\s+|\d+[.)]\s+)/, '')).filter(Boolean).map((note, index) => (
+                <li key={index}>{note}</li>
+              ))}
+            </ul>
+            <p className={`${styles.notes} ${styles.printNotes}`}>{p.importantNotes}</p>
           </section>}
 
           {/* Revisions must be explicitly marked in the sanitized public payload before Changes Made is shown. */}
