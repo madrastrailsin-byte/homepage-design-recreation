@@ -1,4 +1,3 @@
-import { Fragment } from 'react'
 import {
   Landmark as BookingBank,
   CalendarDays as BookingCalendar,
@@ -251,9 +250,9 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
                   && Math.abs((land ?? 0) + (airfare ?? 0) + (gst ?? 0) + (tcs ?? 0) - prices.totalWithFlights) < 0.05
                   && Math.abs(people.reduce((sum, person) => sum + (person.landBeforeTax ?? 0) * person.count, 0) - (land ?? 0)) < 0.05
 
-                const money = (value: number, minimumFractionDigits = 0) => new Intl.NumberFormat('en-IN', {
+                const money = (value: number) => new Intl.NumberFormat('en-IN', {
                   style: 'currency', currency: 'INR',
-                  minimumFractionDigits, maximumFractionDigits: 2
+                  minimumFractionDigits: 0, maximumFractionDigits: 2
                 }).format(value)
 
                 const cents = (value: number) => Math.round(value * 100) / 100
@@ -263,7 +262,7 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
 
                 return <article key={index} className={styles.costCard}>
                   {p.options.length > 1 && <div className={styles.costOptionTitle}><span>STAY SELECTION {String(index + 1).padStart(2, '0')}</span><h3 className="font-serif">{optionHeading}</h3></div>}
-                  <div className={styles.priceIntro}>
+                  <div className={`${styles.priceIntro} ${styles.desktopPricing}`}>
                     <div><span className={styles.priceIntroLabel}>PREPARED FOR</span><p>{people.map(person => `${person.count} ${travellerLabel(person.label, person.count)}`).join(' · ')}</p></div>
                     <div><span className={styles.priceIntroLabel}>CURRENCY</span><p>Indian Rupees (INR)</p></div>
                   </div>
@@ -323,16 +322,10 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
                     {detailed ? (
                       <dl className={styles.mobilePriceRows}>
                         {people.map((person, j) => (
-                          <Fragment key={j}>
-                            <div className={styles.mobilePriceRow}>
-                              <dt>Land price per person{people.length > 1 && <span>{travellerLabel(person.label, 1)}</span>}</dt>
-                              <dd>{money(person.landBeforeTax ?? 0, 2)}</dd>
-                            </div>
-                            <div className={styles.mobilePriceRow}>
-                              <dt>Land for {person.count} {travellerLabel(person.label, person.count).toLocaleLowerCase('en-IN')}</dt>
-                              <dd>{money((person.landBeforeTax ?? 0) * person.count)}</dd>
-                            </div>
-                          </Fragment>
+                          <div key={j} className={styles.mobilePriceRow}>
+                            <dt>Land for {person.count} {travellerLabel(person.label, person.count).toLocaleLowerCase('en-IN')}</dt>
+                            <dd>{money((person.landBeforeTax ?? 0) * person.count)}</dd>
+                          </div>
                         ))}
                         {[
                           { label: 'Total land package', amount: land ?? 0, subtotal: true },

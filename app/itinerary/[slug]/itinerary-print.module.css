@@ -1210,21 +1210,6 @@
     --pricing-column-gap: 12px;
     --pricing-row-inset: 12px;
   }
-  .pricingSection .priceIntro {
-    display: grid;
-    grid-template-columns: var(--pricing-columns);
-    column-gap: var(--pricing-column-gap);
-    align-items: start;
-    margin-bottom: 8px;
-    padding: 10px var(--pricing-row-inset);
-    border-radius: 8px;
-    background: #e6e7df;
-    overflow-wrap: anywhere;
-  }
-  .pricingSection .priceIntro > div + div { margin-top: 0; text-align: right; }
-  .pricingSection .priceIntroLabel { display: block; }
-  .pricingSection .priceIntro p { margin-top: 3px; font-size: 14px; }
-  .pricingSection .priceIntro > div:first-child p { font-weight: 600; }
   .mobilePriceRows, .mobilePriceTotal { margin: 0; }
   .mobilePriceRow {
     display: grid;
