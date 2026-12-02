@@ -250,15 +250,20 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
                   && Math.abs((land ?? 0) + (airfare ?? 0) + (gst ?? 0) + (tcs ?? 0) - prices.totalWithFlights) < 0.05
                   && Math.abs(people.reduce((sum, person) => sum + (person.landBeforeTax ?? 0) * person.count, 0) - (land ?? 0)) < 0.05
 
-                const money = (value: number) => new Intl.NumberFormat('en-IN', {
+                const money = (value: number, maximumFractionDigits = 2) => new Intl.NumberFormat('en-IN', {
                   style: 'currency', currency: 'INR',
-                  minimumFractionDigits: 0, maximumFractionDigits: 2
+                  minimumFractionDigits: 0, maximumFractionDigits
                 }).format(value)
 
                 const cents = (value: number) => Math.round(value * 100) / 100
                 const beforeTax = cents(land ?? 0) + cents(airfare ?? 0)
                 const finalInr = Math.ceil(prices.totalWithFlights)
                 const rounding = cents(finalInr - beforeTax - cents(gst ?? 0) - cents(tcs ?? 0))
+                const landParty = people.map(person =>
+                  `${person.count} ${travellerLabel(person.label, person.count).toLocaleLowerCase('en-IN')}`
+                ).join(' · ')
+                const landPackageLabel = landParty ? `Total land package (${landParty})` : 'Total land package'
+
 
                 return <article key={index} className={styles.costCard}>
                   {p.options.length > 1 && <div className={styles.costOptionTitle}><span>STAY SELECTION {String(index + 1).padStart(2, '0')}</span><h3 className="font-serif">{optionHeading}</h3></div>}
@@ -323,20 +328,19 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
                       <dl className={styles.mobilePriceRows}>
                         {people.map((person, j) => (
                           <div key={j} className={styles.mobilePriceRow}>
-                            <dt>Land for {person.count} {travellerLabel(person.label, person.count).toLocaleLowerCase('en-IN')}</dt>
-                            <dd>{money((person.landBeforeTax ?? 0) * person.count)}</dd>
+                            <dt>Land per person{people.length > 1 && <span>{travellerLabel(person.label, 1)}</span>}</dt>
+                            <dd>{money(person.landBeforeTax ?? 0, 0)}</dd>
                           </div>
                         ))}
                         {[
-                          { label: 'Total land package', amount: land ?? 0, subtotal: true },
+                          { label: landPackageLabel, amount: land ?? 0, subtotal: true },
                           { label: 'Flights', amount: airfare ?? 0 },
                           { label: 'Total cost before taxes', amount: beforeTax, subtotal: true },
                           { label: 'GST', amount: gst ?? 0 },
                           { label: 'TCS', amount: tcs ?? 0 },
-                          ...(Math.abs(rounding) >= 0.01 ? [{ label: 'Rounding adjustment', amount: rounding }] : []),
                         ].map(({ label, amount, subtotal }) => (
                           <div key={label} className={`${styles.mobilePriceRow} ${subtotal ? styles.mobilePriceSubtotal : ''}`}>
-                            <dt>{label}</dt><dd>{money(amount)}</dd>
+                            <dt>{label}</dt><dd>{money(amount, 0)}</dd>
                           </div>
                         ))}
                       </dl>
@@ -348,7 +352,7 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
                       {people.map((person, j) => (
                         <div key={j} className={styles.mobilePriceRow}>
                           <dt>Final price per person{people.length > 1 && <span>{travellerLabel(person.label, 1)}</span>}</dt>
-                          <dd>{money(person.withFlights)}</dd>
+                          <dd>{money(person.withFlights, 0)}</dd>
                         </div>
                       ))}
                     </dl>
