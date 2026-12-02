@@ -48,3 +48,19 @@
 .team-workspace select[aria-label="Filter by status"] {
   min-width: 160px;
 }
+
+.mt-receipt-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #cbc8c0;
+  border-radius: 999px;
+  padding: 5px 13px;
+  background: rgba(255,255,255,.35);
+  font-size: 12px;
+  color: #292929;
+}
+
+.mt-receipt-link:hover {
+  background: #e8e6df;
+}

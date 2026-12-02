@@ -190,7 +190,16 @@ export default function FinanceWorkspace({ section }: { section: string }) {
     })
   }
 
-  const visible = rows.filter(row =>
+  const receiptRows = section === 'Collections'
+    ? collections.filter(c => period(c.payment_date))
+    : []
+
+  if (section === 'Collections') headers.push('Receipt')
+
+  const visible = rows.map((row,index) => ({
+    row,
+    receipt: receiptRows[index]
+  })).filter(({ row }) =>
     row.join(' ').toLowerCase().includes(search.toLowerCase())
   )
 
@@ -217,11 +226,20 @@ export default function FinanceWorkspace({ section }: { section: string }) {
             <tr>{headers.map(h => <th key={h}>{h}</th>)}</tr>
           </thead>
           <tbody>
-            {visible.map((row,i) => (
+            {visible.map(({ row, receipt },i) => (
               <tr key={i}>
                 {row.map((v,j) => (
                   <td key={j} data-numeric={/\d/.test(v)}>{v}</td>
                 ))}
+                {receipt && (
+                  <td>
+                    <a className="mt-receipt-link"
+                      href={`/team/receipts/${encodeURIComponent(receipt.id)}`}
+                      target="_blank" rel="noopener noreferrer">
+                      {receipt.receipt_number ? 'View Receipt' : 'Generate Receipt'}
+                    </a>
+                  </td>
+                )}
               </tr>
             ))}
             {!visible.length && (
