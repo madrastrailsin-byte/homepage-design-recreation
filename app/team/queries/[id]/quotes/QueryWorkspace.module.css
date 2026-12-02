@@ -145,12 +145,13 @@
 .sheetSectionHeading > button,.addService { color:#94723c; font-size:13px; }
 .addService { display:flex; gap:9px; align-items:center; }
 .addService select { border:1px solid #d8c29b; border-radius:8px; padding:3px 8px; background:#fffbf3; font-size:12px; }
-.hotelSheet { min-width:620px; }
-.hotelSheet th:nth-child(1) { width:24%; }
-.hotelSheet th:nth-child(2) { width:36%; }
-.hotelSheet th:nth-child(3) { width:20%; }
-.hotelSheet th:nth-child(4) { width:15%; }
-.hotelSheet th:nth-child(5) { width:5%; }
+.hotelSheet { min-width:740px; }
+.hotelSheet th:nth-child(1) { width:20%; }
+.hotelSheet th:nth-child(2) { width:28%; }
+.hotelSheet th:nth-child(3) { width:15%; }
+.hotelSheet th:nth-child(4) { width:22%; }
+.hotelSheet th:nth-child(5) { width:10%; }
+.hotelSheet th:nth-child(6) { width:5%; }
 .costSheet { min-width:1120px; }
 .costSheet td:nth-child(5) input,.costSheet td:nth-child(6) input,.costSheet td:nth-child(7) input { text-align:right; font-variant-numeric:tabular-nums; }
 .costSheet th:nth-child(n+5):nth-child(-n+8) { text-align:right; }
@@ -329,4 +330,20 @@
 
 @media (prefers-reduced-motion: reduce) {
   .editor button { animation: none !important; transition: none !important; }
+}
+
+.dayMeals { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; border:0; padding:0; margin:0; }
+.dayMeals legend { color:#526566; font-size:13px; margin-bottom:4px; }
+.dayFields .dayMeals label { display:inline-flex; flex-direction:row; align-items:center; gap:5px; }
+.itineraryWorkbench .dayFields .dayMeals input[type="checkbox"] {
+  appearance:none; display:grid; place-content:center; flex:none;
+  width:16px; height:16px; margin:0; padding:0;
+  border:1px solid #b8b8b8; border-radius:3px; background:#fff;
+}
+.itineraryWorkbench .dayFields .dayMeals input[type="checkbox"]:checked {
+  background:#fff;
+}
+.dayMeals input[type="checkbox"]:checked::before {
+  content:""; width:5px; height:9px; border:solid #000; border-width:0 2px 2px 0;
+  transform:translateY(-1px) rotate(45deg);
 }

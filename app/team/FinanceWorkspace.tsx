@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { createSupabaseBrowserClient } from '../../lib/supabase/browser'
 import { inr } from './useDashboardFinance'
+import FinanceEntry from './FinanceEntry'
 import styles from './DashboardGlass.module.css'
 
 type Row = Record<string, any>
@@ -18,6 +19,9 @@ export default function FinanceWorkspace({ section }: { section: string }) {
   const [search, setSearch] = useState('')
   const [month, setMonth] = useState('')
   const [error, setError] = useState('')
+  const [showEntry, setShowEntry] = useState(false)
+  const [reload, setReload] = useState(0)
+  const [savedMessage, setSavedMessage] = useState('')
 
   useEffect(() => {
     const db = createSupabaseBrowserClient()
@@ -54,7 +58,7 @@ export default function FinanceWorkspace({ section }: { section: string }) {
     })
 
     return () => { active = false }
-  }, [])
+  }, [reload])
 
   if (error) return <p role="alert">{error}</p>
   if (!data) return <p>Loading financial records…</p>
@@ -207,6 +211,14 @@ export default function FinanceWorkspace({ section }: { section: string }) {
     <section className={styles.financeWorkspace}>
       <div className={styles.financeToolbar}>
         <span>{visible.length} records</span>
+        {['Collections', 'Payments'].includes(section) && (
+          <button type="button" onClick={() => {
+            setSavedMessage('')
+            setShowEntry(true)
+          }}>
+            + {section === 'Collections' ? 'Add Collection' : 'Add Payment'}
+          </button>
+        )}
         <input placeholder="Search records"
           aria-label="Search records"
           value={search}
@@ -219,6 +231,29 @@ export default function FinanceWorkspace({ section }: { section: string }) {
           All time
         </button>
       </div>
+
+      {savedMessage && <p role="status" className="mt-finance-message">{savedMessage}</p>}
+
+      {showEntry && (
+        <FinanceEntry
+          section={section}
+          bookings={data.queries.filter(q =>
+            ids.has(q.id) && q.status === 'Confirmed' && !q.is_test
+          ).map(q => ({
+            id: q.id,
+            reference: q.reference,
+            customer_name: q.customer_name
+          }))}
+          onClose={() => setShowEntry(false)}
+          onSaved={() => {
+            setShowEntry(false)
+            setSearch('')
+            setMonth('')
+            setSavedMessage('Transaction saved to Supabase.')
+            setReload(n => n + 1)
+          }}
+        />
+      )}
 
       <div className={styles.financeTableWrap}>
         <table className={styles.financeTable}>

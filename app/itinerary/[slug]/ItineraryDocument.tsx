@@ -6,7 +6,7 @@ import {
 
 import PdfFilename from './PdfFilename'
 import { formatInr } from '../../../lib/team/itineraryPricing'
-import type { PublicItineraryPayload } from '../../../lib/team/publicItinerary'
+import { itineraryDate, type PublicItineraryPayload } from '../../../lib/team/publicItinerary'
 import styles from './itinerary-print.module.css'
 
 function dateLabel(value: string): string {
@@ -156,6 +156,7 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
             <div className={styles.days}>
               {p.days.length === 0 && <p className={styles.empty}>Your daily programme will be confirmed shortly.</p>}
               {p.days.map((day, index) => {
+                const date = day.date ?? itineraryDate(p.travelDate, index)
                 const dayImage = photoUrl(day.imageUrl)
                 const activities = day.activities.trim().split(/\n+/).map(item => item.trim()).filter(Boolean)
                 return <article key={index} className={styles.dayCard}>
@@ -167,9 +168,11 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
   <h3 className="font-serif">Day {String(index + 1).padStart(2, '0')}</h3>
   {day.location && <span className={styles.dayLocation}>{day.location}</span>}
 </div>
+                    {date && <p className={styles.dayLocation}>{dateLabel(date)}</p>}
 {day.title.trim() && !/^day\s*0*\d+$/i.test(day.title.trim()) &&
   <h3 className="font-serif">{day.title}</h3>}
                     {day.description && <p className={styles.dayDescription}>{day.description}</p>}
+                    {!!day.meals?.length && <p className={styles.dayDescription}>Meals included: {day.meals.join(', ')}</p>}
                     {activities.length > 0 && <div className={styles.dayActivities}>
                       <p className={styles.detailLabel}>Experiences &amp; arrangements</p>
                       {activities.length === 1 ? <p className={styles.activityParagraph}>{activities[0]}</p> :
@@ -207,6 +210,7 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
                           <span className={styles.hotelKicker}>YOUR ACCOMMODATION</span>
                           <h4 className="font-serif">{hotel.name || 'Hotel to be confirmed'}</h4>
                           {hotel.city && <p className={styles.hotelLocation}>{hotel.city}</p>}
+                          {hotel.roomCategory && <p className={styles.hotelLocation}>Room category: {hotel.roomCategory}</p>}
                         </div>
                         <div className={styles.hotelFacts}>
                           <span>{hotelStars(hotel.stars)}</span>

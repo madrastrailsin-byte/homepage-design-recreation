@@ -7,10 +7,11 @@ import { useParams, useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createSupabaseBrowserClient } from '../../../../../../../lib/supabase/browser'
 import { formatInr, pricingFingerprint, type PublicPriceSnapshot } from '../../../../../../../lib/team/itineraryPricing'
-import { buildPublicPayload } from '../../../../../../../lib/team/publicItinerary'
+import { buildPublicPayload, itineraryDate, itineraryMeals, type ItineraryMeal } from '../../../../../../../lib/team/publicItinerary'
 import itineraryStyles from '../../../../../../itinerary/[slug]/itinerary-print.module.css'
 
 type Day = {
+  meals?: ItineraryMeal[]
   id: string
   title: string
   location: string
@@ -21,6 +22,7 @@ type Day = {
 }
 
 type Draft = {
+  startDate?: string
   title: string
   introduction: string
   heroImageUrl: string
@@ -36,7 +38,7 @@ type Draft = {
   [key: string]: unknown
 }
 
-type Hotel = { id: string; city: string; name: string; stars: string; nights: number }
+type Hotel = { roomCategory?: string; id: string; city: string; name: string; stars: string; nights: number }
 type PackageOption = { id: string; name: string; hotels: Hotel[]; costs: unknown[]; pricing?: unknown }
 type Quote = {
   id: string
@@ -276,6 +278,7 @@ function cleanDraft(raw: unknown): Draft {
     exclusions: typeof item.exclusions === 'string' ? item.exclusions : '',
     importantNotes: typeof item.importantNotes === 'string' ? item.importantNotes : '',
     changesMade: typeof item.changesMade === 'string' ? item.changesMade : '',
+    startDate: typeof item.startDate === 'string' ? item.startDate : undefined,
     validityDate: typeof item.validityDate === 'string' ? item.validityDate : '',
     importNeedsReview: Array.isArray(item.importNeedsReview) ? item.importNeedsReview.filter((v): v is string => typeof v === 'string') : [],
     days: Array.isArray(item.days) ? item.days : [],
@@ -369,7 +372,7 @@ function Preview({ draft, query, quote, pricingCurrent }: {
         <div className={itineraryStyles.tripCard}>
           <p className={itineraryStyles.tripCardKicker}>YOUR JOURNEY</p>
           <div className={itineraryStyles.tripRow}>
-            <span aria-hidden="true">✧</span><strong>{previewDateRange(query.travel_date, previewDays)}</strong>
+            <span aria-hidden="true">✧</span><strong>{previewDateRange(draft.startDate ?? query.travel_date, previewDays)}</strong>
           </div>
           {previewDays > 0 && (
             <div className={itineraryStyles.tripRow}>
@@ -399,6 +402,8 @@ function Preview({ draft, query, quote, pricingCurrent }: {
                 <div className="p-6">
                   <p className="text-xs uppercase tracking-[0.2em] text-[#96794c]">Day {index + 1}{day.location ? ` · ${day.location}` : ''}</p>
                   <h3 className="mt-2 font-serif text-2xl">{day.title || `Day ${index + 1}`}</h3>
+                  {itineraryDate(draft.startDate ?? query.travel_date, index) && <p className="mt-2 text-sm">{dateLabel(itineraryDate(draft.startDate ?? query.travel_date, index))}</p>}
+                  {!!day.meals?.length && <p className="mt-2 text-sm">Meals included: {day.meals.join(', ')}</p>}
                   {day.description && <p className="mt-3 whitespace-pre-line text-sm leading-7 text-[#506b6b]">{day.description}</p>}
                   {day.activities && <p className="mt-4 whitespace-pre-line text-sm leading-7">{day.activities}</p>}
                   {day.overnight && <p className="mt-4 text-sm text-[#96794c]">Overnight: {day.overnight}</p>}
@@ -427,6 +432,7 @@ function Preview({ draft, query, quote, pricingCurrent }: {
                       return (
                         <div key={hotel.id} className="border-l-[3px] border-[#bd995c] pl-5">
                           <h4 className="font-serif text-[27px] leading-snug text-[#183a40]">{hotel.name || 'Hotel to be confirmed'}</h4>
+                          {hotel.roomCategory?.trim() && <p className="mt-1 text-sm">{hotel.roomCategory.trim()}</p>}
                           <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-base leading-7 text-[#53666b]">
                             <span>{hotel.city || 'Location to be confirmed'}</span>
                             <span className="text-[#b59665]" aria-hidden="true">|</span>
@@ -1034,6 +1040,7 @@ export default function ItineraryBuilder() {
                     <th scope="row">{index + 1}</th><td><button type="button" aria-pressed={day.id === activeDay?.id}
                       aria-label={`Edit day ${index + 1}: ${day.title || 'Untitled day'}`} onClick={() => setSelectedDayId(day.id)}>
                       <strong>{day.title || 'Untitled day'}</strong><span>{day.location || 'Add location'}</span>
+                      {itineraryDate(draft.startDate ?? query.travel_date, index) && <span>{dateLabel(itineraryDate(draft.startDate ?? query.travel_date, index))}</span>}
                     </button></td>
                   </tr>)}</tbody>
                 </table>
@@ -1053,6 +1060,20 @@ export default function ItineraryBuilder() {
                   </div>
                 </div>
                 <div className={styles.dayFields}>
+                  <label>Date<input type="date"
+                    value={itineraryDate(draft.startDate ?? query.travel_date, activeDayIndex)}
+                    readOnly={activeDayIndex !== 0}
+                    onChange={event => change({ startDate: event.target.value })} /></label>
+                  <fieldset className={styles.dayMeals}>
+                    <legend>Meals included</legend>
+                    {itineraryMeals.map(meal => <label key={meal}>
+                      <input type="checkbox" checked={activeDay.meals?.includes(meal) ?? false}
+                        onChange={event => editDay(activeDay.id, {
+                          meals: itineraryMeals.filter(item => item === meal ? event.target.checked : activeDay.meals?.includes(item)),
+                        })} />
+                      {meal}
+                    </label>)}
+                  </fieldset>
                   <label>Day title<input value={activeDay.title} onChange={event => editDay(activeDay.id, { title: event.target.value })} /></label>
                   <label>City / Location<input value={activeDay.location} onChange={event => editDay(activeDay.id, { location: event.target.value })} /></label>
                   <label>Day description<textarea rows={4} value={activeDay.description} onChange={event => editDay(activeDay.id, { description: event.target.value })} placeholder="Set the scene for this day…" /></label>

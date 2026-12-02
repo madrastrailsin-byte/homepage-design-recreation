@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react'
 import { useTeamQuote } from '../../../../../../lib/team/useTeamQuote'
 
 type Hotel = {
+  roomCategory?: string
   imageUrl?: string
   id: string
   city: string
@@ -627,7 +628,7 @@ export default function PackageOptionsEditor({ queryId, quotationId, queryContex
               <button type="button" onClick={() => addHotel(option.id)}>+ Hotel</button></div>
             <div className={styles.sheetScroll}>
               <table className={`${styles.sheetTable} ${styles.hotelSheet}`} aria-label={`Hotels for ${option.name}`}>
-                <thead><tr><th scope="col">City / Country</th><th scope="col">Hotel name</th><th scope="col">Category</th><th scope="col">Nights</th><th scope="col"><span className="sr-only">Remove</span></th></tr></thead>
+                <thead><tr><th scope="col">City / Country</th><th scope="col">Hotel name</th><th scope="col">Category</th><th scope="col">Room Category</th><th scope="col">Nights</th><th scope="col"><span className="sr-only">Remove</span></th></tr></thead>
                 <tbody>{option.hotels.map((hotel, index) => <tr key={hotel.id}>
                   <td><input aria-label={`City / Country ${index + 1}`} value={hotel.city} onChange={event => updateHotel(option.id, hotel.id, { city: event.target.value })} /></td>
                   <td><input aria-label={`Hotel name ${index + 1}`} value={hotel.name} onChange={event => updateHotel(option.id, hotel.id, { name: event.target.value })} />
@@ -641,12 +642,14 @@ export default function PackageOptionsEditor({ queryId, quotationId, queryContex
                   <td><select aria-label={`Hotel category ${index + 1}`} value={hotel.stars} onChange={event => updateHotel(option.id, hotel.id, { stars: event.target.value })}>
                     <option value="3">3 Star</option><option value="4">4 Star</option><option value="5">5 Star</option>
                   </select></td>
+                  <td><input aria-label={`Room Category ${index + 1}`} value={hotel.roomCategory ?? ''}
+                    onChange={event => updateHotel(option.id, hotel.id, { roomCategory: event.target.value })} /></td>
                   <td><input aria-label={`Nights ${index + 1}`} inputMode="numeric" value={hotel.nights}
                     onFocus={event => event.currentTarget.select()}
                     onChange={event => updateHotel(option.id, hotel.id, { nights: Math.max(1, Math.floor(Number(event.target.value) || 1)) })} /></td>
                   <td><button type="button" className={styles.removeCell} aria-label={`Remove hotel ${index + 1}`} onClick={() => modifyOption(option.id, current => ({ ...current, hotels: current.hotels.filter(item => item.id !== hotel.id) }))}>×</button></td>
                 </tr>)}
-                {!option.hotels.length && <tr><td colSpan={5} className={styles.emptyCell}>No hotels added. Use + Hotel when needed.</td></tr>}
+                {!option.hotels.length && <tr><td colSpan={6} className={styles.emptyCell}>No hotels added. Use + Hotel when needed.</td></tr>}
                 </tbody>
               </table>
             </div>

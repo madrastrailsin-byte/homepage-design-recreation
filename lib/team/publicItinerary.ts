@@ -1,10 +1,15 @@
 import { pricingFingerprint, type PublicPriceSnapshot } from './itineraryPricing'
 
+export const itineraryMeals = ['Breakfast', 'Lunch', 'Dinner'] as const
+export type ItineraryMeal = typeof itineraryMeals[number]
+
 export type PublicDay = {
+  date?: string
+  meals?: ItineraryMeal[]
   title: string; location: string; description: string; activities: string;
   overnight: string; imageUrl: string
 }
-export type PublicHotel = { city: string; name: string; stars: string; nights: number; imageUrl?: string }
+export type PublicHotel = { roomCategory?: string; city: string; name: string; stars: string; nights: number; imageUrl?: string }
 export type PublicOption = {
   name: string
   hotels: PublicHotel[]
@@ -28,6 +33,7 @@ export type PublicItineraryPayload = {
 }
 
 type DraftInput = {
+  startDate?: string
   title: string; introduction: string; heroImageUrl: string
   days: PublicDay[]; inclusions: string; exclusions: string
   importantNotes: string; changesMade: string; validityDate: string
@@ -35,7 +41,7 @@ type DraftInput = {
 }
 type QueryInput = { customer_name: string; reference: string; destination: string; travel_date: string }
 type QuoteInput = {
-  options: Array<{ id: string; name: string; hotels: Array<{ id: string; city: string; name: string; stars: string; nights: number; imageUrl?: string }> }>
+  options: Array<{ id: string; name: string; hotels: Array<PublicHotel & { id: string }> }>
   travellers?: unknown
 }
 
@@ -58,6 +64,13 @@ function validDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
   const parsed = new Date(`${value}T00:00:00Z`)
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
+}
+
+export function itineraryDate(start: string, dayIndex: number): string {
+  if (!validDate(start)) return ''
+  const date = new Date(`${start}T00:00:00Z`)
+  date.setUTCDate(date.getUTCDate() + dayIndex)
+  return date.toISOString().split('T')[0]
 }
 
 /** Explicit customer-facing allowlist: never serialize quote costs, supplier, markup or FX. */
@@ -95,6 +108,7 @@ export function buildPublicPayload(draft: DraftInput, query: QueryInput, quote: 
         city: clean(hotel.city), name: clean(hotel.name), stars: clean(hotel.stars),
         nights: Number.isFinite(hotel.nights) ? hotel.nights : 0,
         imageUrl: safeImage(hotel.imageUrl || ''),
+        roomCategory: clean(hotel.roomCategory ?? ''),
       })),
       prices: {
         totalWithFlights: positiveMoney(price.totalWithFlights),
@@ -117,13 +131,16 @@ export function buildPublicPayload(draft: DraftInput, query: QueryInput, quote: 
       },
     }
   })
+  const startDate = draft.startDate ?? query.travel_date
   return {
     title: clean(draft.title), introduction: clean(draft.introduction),
     heroImageUrl: safeImage(draft.heroImageUrl),
     customerName: clean(query.customer_name), reference: clean(query.reference),
-    destination: clean(query.destination), travelDate: query.travel_date,
+    destination: clean(query.destination), travelDate: startDate,
     ...(consultant ? { consultant: { name: clean(consultant.name), phone: clean(consultant.phone) } } : {}),
-    days: draft.days.map(day => ({
+    days: draft.days.map((day, index) => ({
+      date: itineraryDate(startDate, index),
+      meals: itineraryMeals.filter(meal => day.meals?.includes(meal)),
       title: clean(day.title), location: clean(day.location),
       description: clean(day.description), activities: clean(day.activities),
       overnight: clean(day.overnight), imageUrl: safeImage(day.imageUrl),
