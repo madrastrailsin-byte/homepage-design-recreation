@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
+import { cache } from 'react'
 import { notFound } from 'next/navigation'
 import { createSupabaseSessionClient } from '../../../lib/supabase/session'
-import ItineraryDocument from './ItineraryDocument'
+import ItineraryDocument, { itineraryCoverUrl } from './ItineraryDocument'
 import { isPublicItineraryPayload, type PublicItineraryPayload } from '../../../lib/team/publicItinerary'
 import styles from './itinerary-print.module.css'
 
@@ -13,7 +14,7 @@ type Lookup =
   | { status: 'unavailable' }
   | null
 
-async function lookup(slug: string): Promise<Lookup> {
+const lookup = cache(async (slug: string): Promise<Lookup> => {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slug)) return null
   const supabase = await createSupabaseSessionClient()
   const { data, error } = await supabase.rpc('get_shared_itinerary', { p_slug: slug })
@@ -22,24 +23,38 @@ async function lookup(slug: string): Promise<Lookup> {
   if (result.status === 'unavailable') return { status: 'unavailable' }
   if (result.status !== 'published' || !isPublicItineraryPayload(result.payload)) return null
   return { status: 'published', itinerary: result.payload }
-}
+})
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params
   const result = await lookup(slug)
+  const robots = { index: false, follow: false }
   if (!result || result.status !== 'published') return {
-    title: 'Itinerary Temporarily Unavailable | MadrasTrails',
-    robots: { index: false, follow: false },
+    title: { absolute: 'Itinerary Temporarily Unavailable | MadrasTrails' },
+    robots,
+    alternates: null,
+    openGraph: null,
+    twitter: null,
   }
-  const p = result.itinerary
-  const title = `${p.title} | MadrasTrails`
-  const description = `A thoughtfully curated ${p.destination} journey by MadrasTrails.`
+
+  const { destination, heroImageUrl } = result.itinerary
+  const title = `${destination} | Your Bespoke Journey`
+  const description = 'Curated stays. Signature experiences. A journey designed exclusively for you.'
+  const canonical = `/itinerary/${slug}`
+  const cover = itineraryCoverUrl(heroImageUrl)
+  const image = {
+    url: cover,
+    alt: cover.startsWith('/') ? 'MadrasTrails itinerary cover' : `${destination} itinerary cover`,
+    ...(cover.startsWith('/') ? { type: 'image/jpeg', width: 1086, height: 1448 } : {}),
+  }
+
   return {
-    title, description, robots: { index: false, follow: false },
-    openGraph: {
-      title, description, type: 'website',
-      ...(p.heroImageUrl ? { images: [{ url: p.heroImageUrl }] } : {}),
-    },
+    title: { absolute: title },
+    description,
+    robots,
+    alternates: { canonical },
+    openGraph: { title, description, url: canonical, siteName: 'MadrasTrails', type: 'website', images: [image] },
+    twitter: { card: 'summary', title, description, images: [image] },
   }
 }
 

@@ -82,6 +82,9 @@ function photoUrl(value: unknown): string {
   } catch { return '' }
 }
 
+export function itineraryCoverUrl(value: unknown): string {
+  return photoUrl(value) || '/images/itinerary-default-cover.jpg'
+}
 
 export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) {
   const expired = Boolean(p.validityDate && p.validityDate < todayIndia())
@@ -90,7 +93,7 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
   // Never publish a contradictory duration, e.g. a four-day programme claiming five nights.
   const nights = quotedNights !== null && quotedNights === days - 1 ? quotedNights : null
   const travellers = p.options[0]?.prices.perPerson.filter(person => person.count > 0) ?? []
-  const heroImage = photoUrl(p.heroImageUrl) || '/images/itinerary-default-cover.jpg'
+  const heroImage = itineraryCoverUrl(p.heroImageUrl)
   const demo = isDemo(p)
 
   return (
