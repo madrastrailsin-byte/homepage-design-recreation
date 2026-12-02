@@ -25,7 +25,9 @@ const lookup = cache(async (slug: string): Promise<Lookup> => {
   return { status: 'published', itinerary: result.payload }
 })
 
-export async function generateMetadata({ params }: Params): Promise<Metadata> {
+type ShareMetadataParams = Params & { searchParams: Promise<{ preview?: string | string[] }> }
+
+export async function generateMetadata({ params, searchParams }: ShareMetadataParams): Promise<Metadata> {
   const { slug } = await params
   const result = await lookup(slug)
   const robots = { index: false, follow: false }
@@ -40,7 +42,12 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { destination, heroImageUrl } = result.itinerary
   const title = `${destination} | Your Bespoke Journey`
   const description = 'Curated stays. Signature experiences. A journey designed exclusively for you.'
-  const canonical = `/itinerary/${slug}`
+  const { preview } = await searchParams
+  const itineraryPath = `/itinerary/${slug}`
+  // A versioned share link needs a distinct identity for preview crawlers.
+  const canonical = typeof preview === 'string' && /^[1-9][0-9]{0,8}$/.test(preview)
+    ? `${itineraryPath}?preview=${preview}`
+    : itineraryPath
   const cover = itineraryCoverUrl(heroImageUrl)
   const image = {
     url: cover,
