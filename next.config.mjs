@@ -3,6 +3,10 @@ import { fileURLToPath } from 'node:url'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+const itineraryCoverPattern = supabaseUrl?.startsWith('https://')
+  ? new URL('/storage/v1/object/public/itinerary-covers/**', supabaseUrl)
+  : null
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -90,6 +94,7 @@ const nextConfig = {
   images: {
     qualities: [70, 75, 78],
     remotePatterns: [
+      ...(itineraryCoverPattern ? [itineraryCoverPattern] : []),
       {
         protocol: 'https',
         hostname: 'images.unsplash.com',

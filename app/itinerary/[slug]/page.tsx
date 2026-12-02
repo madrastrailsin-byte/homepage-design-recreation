@@ -25,7 +25,7 @@ const lookup = cache(async (slug: string): Promise<Lookup> => {
   return { status: 'published', itinerary: result.payload }
 })
 
-type ShareMetadataParams = Params & { searchParams: Promise<{ preview?: string | string[] }> }
+type ShareMetadataParams = Params & { searchParams: Promise<{ preview?: string | string[]; compact?: string | string[] }> }
 
 export async function generateMetadata({ params, searchParams }: ShareMetadataParams): Promise<Metadata> {
   const { slug } = await params
@@ -42,17 +42,28 @@ export async function generateMetadata({ params, searchParams }: ShareMetadataPa
   const { destination, heroImageUrl } = result.itinerary
   const title = `${destination} | Your Bespoke Journey`
   const description = 'Curated stays. Signature experiences. A journey designed exclusively for you.'
-  const { preview } = await searchParams
+  const { preview, compact } = await searchParams
   const itineraryPath = `/itinerary/${slug}`
   // A versioned share link needs a distinct identity for preview crawlers.
-  const canonical = typeof preview === 'string' && /^[1-9][0-9]{0,8}$/.test(preview)
+  const versionedPath = typeof preview === 'string' && /^[1-9][0-9]{0,8}$/.test(preview)
     ? `${itineraryPath}?preview=${preview}`
     : itineraryPath
   const cover = itineraryCoverUrl(heroImageUrl)
+  const isDefaultCover = cover.startsWith('/')
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const uploadedCoverPrefix = supabaseUrl?.startsWith('https://')
+    ? new URL('/storage/v1/object/public/itinerary-covers/', supabaseUrl).href
+    : undefined
+  const useThumbnail = compact === '1' && (isDefaultCover || (
+    uploadedCoverPrefix !== undefined && cover.startsWith(uploadedCoverPrefix) && !/[?#]/.test(cover)
+  ))
+  const canonical = compact === '1'
+    ? `${versionedPath}${versionedPath.includes('?') ? '&' : '?'}compact=1`
+    : versionedPath
   const image = {
-    url: cover,
-    alt: cover.startsWith('/') ? 'MadrasTrails itinerary cover' : `${destination} itinerary cover`,
-    ...(cover.startsWith('/') ? { type: 'image/jpeg', width: 1086, height: 1448 } : {}),
+    url: useThumbnail ? `/_next/image?${new URLSearchParams({ url: cover, w: '256', q: '75' })}` : cover,
+    alt: isDefaultCover ? 'MadrasTrails itinerary cover' : `${destination} itinerary cover`,
+    ...(isDefaultCover && !useThumbnail ? { type: 'image/jpeg', width: 1086, height: 1448 } : {}),
   }
 
   return {
