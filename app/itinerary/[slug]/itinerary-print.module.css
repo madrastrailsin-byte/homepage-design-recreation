@@ -1175,3 +1175,40 @@
     transform: none;
   }
 }
+
+.mobilePricing { display: none; }
+
+@media screen and (max-width: 700px) {
+  .desktopPricing { display: none; }
+  .mobilePricing { display: block; min-width: 0; }
+  .mobilePriceRows, .mobilePriceTotal { margin: 0; }
+  .mobilePriceRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 48%);
+    align-items: baseline;
+    gap: 10px;
+    padding: 12px 8px;
+    font-size: 14px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+  .mobilePriceRows .mobilePriceRow { border-bottom: 1px solid #d8d9d0; }
+  .mobilePriceRow dd {
+    margin: 0;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+  .mobilePriceRow dt span { display: block; margin-top: 3px; font-size: 12px; }
+  .mobilePriceSubtotal { background: #e6e7df; font-weight: 600; }
+  .mobilePriceTotal {
+    margin-top: 18px;
+    padding: 6px 8px;
+    border-radius: 12px;
+    background: #26352e;
+    color: #f7f5ef;
+  }
+  .mobilePriceTotal .mobilePriceRow + .mobilePriceRow { border-top: 1px solid #66756a; }
+  .mobilePriceTotal .mobilePriceRow:first-child { font-size: clamp(15px, 4vw, 21px); }
+  .mobileImportantNotes { margin-top: 28px; }
+}

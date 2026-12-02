@@ -1,31 +1,13 @@
 import type { Metadata } from 'next'
-import { cache } from 'react'
 import { notFound } from 'next/navigation'
-import { createSupabaseSessionClient } from '../../../lib/supabase/session'
 import ItineraryDocument, { itineraryCoverUrl } from './ItineraryDocument'
-import { isPublicItineraryPayload, type PublicItineraryPayload } from '../../../lib/team/publicItinerary'
+import { isUploadedItineraryCover, lookup } from './lookup'
 import styles from './itinerary-print.module.css'
 
 export const dynamic = 'force-dynamic'
 
 type Params = { params: Promise<{ slug: string }> }
-type Lookup =
-  | { status: 'published'; itinerary: PublicItineraryPayload }
-  | { status: 'unavailable' }
-  | null
-
-const lookup = cache(async (slug: string): Promise<Lookup> => {
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slug)) return null
-  const supabase = await createSupabaseSessionClient()
-  const { data, error } = await supabase.rpc('get_shared_itinerary', { p_slug: slug })
-  if (error || !data || typeof data !== 'object') return null
-  const result = data as { status?: unknown; payload?: unknown }
-  if (result.status === 'unavailable') return { status: 'unavailable' }
-  if (result.status !== 'published' || !isPublicItineraryPayload(result.payload)) return null
-  return { status: 'published', itinerary: result.payload }
-})
-
-type ShareMetadataParams = Params & { searchParams: Promise<{ preview?: string | string[]; compact?: string | string[] }> }
+type ShareMetadataParams = Params & { searchParams: Promise<{ preview?: string | string[]; compact?: string | string[]; square?: string | string[] }> }
 
 export async function generateMetadata({ params, searchParams }: ShareMetadataParams): Promise<Metadata> {
   const { slug } = await params
@@ -42,7 +24,7 @@ export async function generateMetadata({ params, searchParams }: ShareMetadataPa
   const { destination, heroImageUrl } = result.itinerary
   const title = `${destination} | Your Bespoke Journey`
   const description = 'Curated stays. Signature experiences. A journey designed exclusively for you.'
-  const { preview, compact } = await searchParams
+  const { preview, compact, square } = await searchParams
   const itineraryPath = `/itinerary/${slug}`
   // A versioned share link needs a distinct identity for preview crawlers.
   const versionedPath = typeof preview === 'string' && /^[1-9][0-9]{0,8}$/.test(preview)
@@ -50,20 +32,19 @@ export async function generateMetadata({ params, searchParams }: ShareMetadataPa
     : itineraryPath
   const cover = itineraryCoverUrl(heroImageUrl)
   const isDefaultCover = cover.startsWith('/')
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const uploadedCoverPrefix = supabaseUrl?.startsWith('https://')
-    ? new URL('/storage/v1/object/public/itinerary-covers/', supabaseUrl).href
-    : undefined
-  const useThumbnail = compact === '1' && (isDefaultCover || (
-    uploadedCoverPrefix !== undefined && cover.startsWith(uploadedCoverPrefix) && !/[?#]/.test(cover)
-  ))
-  const canonical = compact === '1'
-    ? `${versionedPath}${versionedPath.includes('?') ? '&' : '?'}compact=1`
-    : versionedPath
+  const canResize = isDefaultCover || isUploadedItineraryCover(cover)
+  const useSquare = square === '1' && canResize
+  const useThumbnail = compact === '1' && canResize && !useSquare
+  const shareParams = new URLSearchParams(versionedPath.split('?')[1])
+  if (compact === '1') shareParams.set('compact', '1')
+  if (square === '1') shareParams.set('square', '1')
+  const canonical = shareParams.size ? `${itineraryPath}?${shareParams}` : itineraryPath
+  const resizedCover = `/_next/image?${new URLSearchParams({ url: cover, w: '256', q: '75' })}`
   const image = {
-    url: useThumbnail ? `/_next/image?${new URLSearchParams({ url: cover, w: '256', q: '75' })}` : cover,
+    url: useSquare ? `${itineraryPath}/share-image` : useThumbnail ? resizedCover : cover,
     alt: isDefaultCover ? 'MadrasTrails itinerary cover' : `${destination} itinerary cover`,
-    ...(isDefaultCover && !useThumbnail ? { type: 'image/jpeg', width: 1086, height: 1448 } : {}),
+    ...(useSquare ? { type: 'image/jpeg', width: 300, height: 300 } : {}),
+    ...(isDefaultCover && !useThumbnail && !useSquare ? { type: 'image/jpeg', width: 1086, height: 1448 } : {}),
   }
 
   return {

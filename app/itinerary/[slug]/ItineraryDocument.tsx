@@ -266,7 +266,7 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
                     <div><span className={styles.priceIntroLabel}>PREPARED FOR</span><p>{people.map(person => `${person.count} ${travellerLabel(person.label, person.count)}`).join(' · ')}</p></div>
                     <div><span className={styles.priceIntroLabel}>CURRENCY</span><p>Indian Rupees (INR)</p></div>
                   </div>
-                  <div className={styles.costTableWrap}>
+                  <div className={`${styles.costTableWrap} ${styles.desktopPricing}`}>
                     <table className={styles.costTable}>
                       <colgroup><col className={styles.costColName} /><col className={styles.costColGuests} /><col className={styles.costColPerson} /><col className={styles.costColAmount} /></colgroup>
                       <thead><tr><th scope="col">Travellers / Details</th><th scope="col">Guests</th><th scope="col">Per person</th><th scope="col">Amount (INR)</th></tr></thead>
@@ -318,11 +318,58 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
                       </tr></tfoot>
                     </table>
                   </div>
+                  <div className={styles.mobilePricing}>
+                    {detailed ? (
+                      <dl className={styles.mobilePriceRows}>
+                        {people.map((person, j) => (
+                          <div key={j} className={styles.mobilePriceRow}>
+                            <dt>{person.count} {travellerLabel(person.label, person.count)}
+                              <span>{money(person.landBeforeTax ?? 0)} per person · land</span>
+                            </dt>
+                            <dd>{money((person.landBeforeTax ?? 0) * person.count)}</dd>
+                          </div>
+                        ))}
+                        {[
+                          { label: 'Total land package', amount: land ?? 0, subtotal: true },
+                          { label: 'Flights', amount: airfare ?? 0 },
+                          { label: 'Total cost before taxes', amount: beforeTax, subtotal: true },
+                          { label: 'GST', amount: gst ?? 0 },
+                          { label: 'TCS', amount: tcs ?? 0 },
+                          ...(Math.abs(rounding) >= 0.01 ? [{ label: 'Rounding adjustment', amount: rounding }] : []),
+                        ].map(({ label, amount, subtotal }) => (
+                          <div key={label} className={`${styles.mobilePriceRow} ${subtotal ? styles.mobilePriceSubtotal : ''}`}>
+                            <dt>{label}</dt><dd>{money(amount)}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    ) : <p className={styles.priceNote}>Detailed price breakdown requires refreshed pricing.</p>}
+                    <dl className={styles.mobilePriceTotal}>
+                      <div className={styles.mobilePriceRow}>
+                        <dt className="font-serif">Total package cost</dt><dd>{priceLabel(finalInr)}</dd>
+                      </div>
+                      {people.map((person, j) => (
+                        <div key={j} className={styles.mobilePriceRow}>
+                          <dt>Final price per person{people.length > 1 && <span>{travellerLabel(person.label, 1)}</span>}</dt>
+                          <dd>{money(person.withFlights)}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
                   <p className={styles.priceNote}>All prices are quoted in INR.
                     <span style={{ display: 'block' }}>Airfare, exchange rates and statutory taxes are subject to change until confirmation.</span></p>
                 </article>
               })}
             </div>
+            {p.importantNotes && (
+              <div className={`${styles.mobilePricing} ${styles.mobileImportantNotes}`}>
+                <div className={styles.sectionTitle}><div><p className={styles.sectionKicker}>GOOD TO KNOW</p><h2 className="font-serif">Important Information</h2></div><span className={styles.sectionRule} /></div>
+                <ul className={styles.bulletList}>
+                  {p.importantNotes.split(/\r?\n/).map(line => line.trim().replace(/^(?:[•●▪‣]\s*|[-*]\s+|\d+[.)]\s+)/, '')).filter(Boolean).map((note, index) => (
+                    <li key={index}>{note}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </section>
 
           <section className={`${styles.section} ${styles.termsSection}`}>
@@ -335,7 +382,7 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
             <ul className={styles.bulletList}>{p.exclusions.map((item, index) => <li key={index}>{item}</li>)}</ul>
           </section>
 
-          {p.importantNotes && <section className={`${styles.section} ${styles.termsSection}`}>
+          {p.importantNotes && <section className={`${styles.section} ${styles.termsSection} ${styles.desktopPricing}`}>
             <div className={styles.sectionTitle}><div><p className={styles.sectionKicker}>GOOD TO KNOW</p><h2 className="font-serif">Important Information</h2></div><span className={styles.sectionRule} /></div>
             <p className={styles.notes}>{p.importantNotes}</p>
           </section>}
