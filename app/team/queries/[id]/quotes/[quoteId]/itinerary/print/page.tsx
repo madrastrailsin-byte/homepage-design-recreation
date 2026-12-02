@@ -54,8 +54,8 @@ export default async function PrivatePrintPage({
 
     return (
       <>
-        <div className="flex items-center justify-between bg-[#f7f2e5] px-6 py-3 text-sm text-[#153e40] print:hidden">
-          <Link href={back} className="rounded-full border border-[#bfa779] px-5 py-2 text-sm">← Back to editor</Link>
+        <div className="flex items-center justify-between bg-[#eeece5] px-6 py-3 text-sm text-[#153e40] print:hidden">
+          <Link href={back} className="rounded-full border border-[#d8d5cd] px-5 py-2 text-sm">← Back to editor</Link>
 
           <PrintButton />
         </div>
@@ -65,8 +65,8 @@ export default async function PrivatePrintPage({
     )
   } catch (error) {
     return (
-      <main className="min-h-screen bg-[#f5eedf] p-10 text-[#0D4C5C]">
-        <Link href={back} className="rounded-full border border-[#bfa779] px-5 py-2 text-sm">← Back to editor</Link>
+      <main className="min-h-screen bg-[#f5f3ec] p-10 text-[#e8e6df]">
+        <Link href={back} className="rounded-full border border-[#d8d5cd] px-5 py-2 text-sm">← Back to editor</Link>
         <h1 className="mt-8 text-2xl">Complete itinerary details</h1>
         <p className="mt-4">{error instanceof Error ? error.message : 'Preview unavailable.'}</p>
       </main>

@@ -86,7 +86,7 @@ export default function QueryWorkspaceHeader({ activeTab, title, context, onNavi
       <div className={styles.heading}>
         <div>
           <h1 className="font-serif text-4xl">{title}</h1>
-          <p className="mt-3 text-sm text-[#718080]">{context}</p>
+          <p className="mt-3 text-sm text-[#777771]">{context}</p>
         </div>
         {actions}
       </div>

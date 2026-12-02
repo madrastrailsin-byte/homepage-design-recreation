@@ -10,6 +10,7 @@ type QuoteShape = {
   title: string
   options?: unknown
   travellers?: unknown
+  referenceRates?: Record<string, string>
   updatedAt?: string
 }
 
@@ -36,6 +37,7 @@ export function useTeamQuote<T extends QuoteShape>(queryId: string, quoteId: str
         .update({
           vendor_name: snapshot.vendorName.trim(),
           options: snapshot.options ?? [],
+          fx_overrides: snapshot.referenceRates ?? {},
           travellers: snapshot.travellers ?? null,
           updated_at: new Date().toISOString(),
         })
@@ -75,7 +77,7 @@ export function useTeamQuote<T extends QuoteShape>(queryId: string, quoteId: str
     let active = true
     async function load() {
       const { data, error } = await supabase.from('team_vendor_quotes')
-        .select('id, query_id, vendor_name, title, options, travellers, updated_at')
+        .select('id, query_id, vendor_name, title, options, travellers, updated_at, fx_overrides')
         .eq('id', quoteId)
         .eq('query_id', queryId)
         .maybeSingle()
@@ -107,6 +109,7 @@ export function useTeamQuote<T extends QuoteShape>(queryId: string, quoteId: str
         title: data.title,
         options: Array.isArray(data.options) ? data.options : [],
         travellers,
+        referenceRates: data.fx_overrides ?? {},
         updatedAt: data.updated_at,
       } as T
       latest.current = mapped

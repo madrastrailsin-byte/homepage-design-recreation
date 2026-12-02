@@ -980,7 +980,7 @@ export default function ItineraryBuilder() {
 
           </div>
         </div>
-        <div className="my-3 flex flex-wrap items-center gap-4 rounded-xl border border-[#dfd0b6] bg-[#f5eedf] px-5 py-3">
+        <div className="my-3 flex flex-wrap items-center gap-4 rounded-xl border border-[#d8d5cd] bg-[#f5f3ec] px-5 py-3">
 
           {draft.heroImageUrl && (
             <img src={draft.heroImageUrl} alt="Destination cover"
@@ -989,10 +989,10 @@ export default function ItineraryBuilder() {
 
           <div className="flex-1">
             <strong>Destination Cover Photograph</strong>
-            <p className="text-xs text-[#718080]">JPG, PNG or WebP · Maximum 5 MB</p>
+            <p className="text-xs text-[#777771]">JPG, PNG or WebP · Maximum 5 MB</p>
           </div>
 
-          <label className="cursor-pointer rounded-full bg-[#0D4C5C] px-5 py-2 text-sm text-white">
+          <label className="cursor-pointer rounded-full bg-[#e8e6df] px-5 py-2 text-sm text-[#292929] border border-[#cbc8c0]">
             {coverUploading ? 'Uploading…' : draft.heroImageUrl ? 'Replace Photo' : 'Upload Photo'}
             <input type="file" accept="image/jpeg,image/png,image/webp"
               className="sr-only" disabled={coverUploading || publishing}
@@ -1006,7 +1006,7 @@ export default function ItineraryBuilder() {
           {draft.heroImageUrl && (
             <button type="button" disabled={coverUploading || publishing}
               onClick={() => { void removeCover() }}
-              className="rounded-full border border-[#b79b69] px-5 py-2 text-sm">
+              className="rounded-full border border-[#bdbbb4] px-5 py-2 text-sm">
               Remove Photo
             </button>
           )}

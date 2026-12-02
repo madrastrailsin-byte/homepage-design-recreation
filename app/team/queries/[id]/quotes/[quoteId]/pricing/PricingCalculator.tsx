@@ -103,7 +103,7 @@ const DEFAULT_PRICING: PricingSettings = {
   tcsFlightsApplies: false,
 }
 
-const inputClass = 'mt-2 w-full rounded-lg border border-[#ded8cc] bg-white px-3 py-3 text-sm outline-none focus:border-[#b79b69]'
+const inputClass = 'mt-2 w-full rounded-lg border border-[#d8d5cd] bg-white px-3 py-3 text-sm outline-none focus:border-[#bdbbb4]'
 const money = (value: number) => new Intl.NumberFormat('en-IN', {
   style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 0,
 }).format(Math.ceil(value))
@@ -336,7 +336,7 @@ function PercentField({ label, value, onChange, disabled = false }: {
             if (/^\d*(?:\.\d*)?$/.test(event.target.value)) onChange(event.target.value)
           }}
           className={`${inputClass} pr-9 disabled:bg-[#f3f0e9]`} aria-label={label} />
-        <span className="absolute right-3 top-1/2 mt-1 -translate-y-1/2 text-[#718080]">%</span>
+        <span className="absolute right-3 top-1/2 mt-1 -translate-y-1/2 text-[#777771]">%</span>
       </div>
     </label>
   )
@@ -349,7 +349,7 @@ function TaxCheckbox({ label, checked, onChange }: {
     <label className="inline-flex cursor-pointer items-center gap-2.5 text-sm">
       <input type="checkbox" checked={checked} onChange={event => onChange(event.target.checked)}
         className="peer sr-only" />
-      <span aria-hidden="true" className="grid h-4 w-4 shrink-0 place-items-center rounded-[3px] border border-[#8e968e] bg-transparent text-[#173d3e] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#173d3e]">
+      <span aria-hidden="true" className="grid h-4 w-4 shrink-0 place-items-center rounded-[3px] border border-[#8e968e] bg-transparent text-[#292929] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#292929]">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.5"
           strokeLinecap="round" strokeLinejoin="round"
           className={`h-3 w-3 ${checked ? 'opacity-100' : 'opacity-0'}`}>
@@ -471,7 +471,7 @@ export default function PricingCalculator() {
         <Link href={editorHref} onClick={async event => {
           event.preventDefault()
           if (await flush()) router.push(editorHref)
-        }} className="text-sm text-[#96794c]">← Back to Package Options</Link>
+        }} className="text-sm text-[#777771]">← Back to Package Options</Link>
         <QueryWorkspaceHeader activeTab="pricing" title="Pricing Calculator"
           context={quote.vendorName}
           quotationId={quoteId}
@@ -489,7 +489,12 @@ export default function PricingCalculator() {
           <table className={`${styles.sheetTable} ${styles.pricingFacts}`} aria-label="Pricing context">
             <thead><tr><th scope="col">Travellers</th><th scope="col">Adults</th><th scope="col">Children</th><th scope="col">Exchange rates</th><th scope="col">Tax settings</th></tr></thead>
             <tbody><tr><td>{travellerCount || 'Not entered'}</td><td>{travellers?.adults ?? 0}</td><td>{travellers?.children ?? 0}</td>
-              <td>{fx.status === 'loading' ? 'Loading indicative INR rates…' : fx.status === 'error' ? 'Automatic FX unavailable · manual rates required' : `USD → INR ${fx.rates?.INR?.toFixed(4) ?? '—'} · ${fx.updatedAt ? new Date(fx.updatedAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }) : 'recently updated'}`}</td>
+              <td>{Array.from(new Set(options.flatMap(option =>
+      option.costs.map(cost => {
+        const rate = getRate(cost, fx.rates)
+        return `${cost.currency} → INR ${rate === null ? 'Pending' : rate.toFixed(4)}${cost.rateOverride !== undefined && cost.currency !== 'INR' ? ' (Manual)' : ''}`
+      })
+    ))).join(' · ') || 'No supplier costs entered'}</td>
               <td>GST 5% · TCS 2% <span className={styles.hint}>· planning rates</span></td>
             </tr></tbody>
           </table>

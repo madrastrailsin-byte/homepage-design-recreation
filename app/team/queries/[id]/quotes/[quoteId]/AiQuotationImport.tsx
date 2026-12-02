@@ -67,16 +67,16 @@ export default function AiQuotationImport({
   }
 
   return (
-    <section className="mt-8 rounded-xl border border-[#d8c9ab] bg-white p-6">
-      <p className="text-xs uppercase tracking-[0.18em] text-[#96794c]">
+    <section className="mt-8 rounded-xl border border-[#d8d5cd] bg-white p-6">
+      <p className="text-xs uppercase tracking-[0.18em] text-[#777771]">
         AI Quotation Import
       </p>
       <h2 className="mt-2 font-serif text-2xl">Upload Supplier Quotation</h2>
-      <p className="mt-2 text-sm text-[#718080]">
+      <p className="mt-2 text-sm text-[#777771]">
         Extract supplier details for review. Nothing is saved automatically.
       </p>
 
-      <div className="mt-4 rounded-lg border border-dashed border-[#b79b69] bg-[#f6f3eb] p-4">
+      <div className="mt-4 rounded-lg border border-dashed border-[#bdbbb4] bg-[#f5f3ec] p-4">
         <label className="block text-sm font-semibold">
           Upload supplier PDF
           <input
@@ -101,7 +101,7 @@ export default function AiQuotationImport({
             }}
           />
         </label>
-        <p className="mt-2 text-xs text-[#718080]">
+        <p className="mt-2 text-xs text-[#777771]">
           PDF · Maximum 4 MB
         </p>
       </div>
@@ -115,14 +115,14 @@ export default function AiQuotationImport({
         maxLength={100000}
         rows={7}
         placeholder="Paste supplier quotation here..."
-        className="mt-5 w-full rounded-lg border border-[#ded8cc] p-4 text-sm"
+        className="mt-5 w-full rounded-lg border border-[#d8d5cd] p-4 text-sm"
       />
 
       <button
         type="button"
         onClick={() => void extract()}
         disabled={loading || applying || (!pdf && !sourceText.trim())}
-        className="mt-4 rounded-full bg-[#123c3e] px-7 py-3 text-sm text-white disabled:opacity-50"
+        className="mt-4 rounded-full bg-[#e8e6df] px-7 py-3 text-sm text-[#292929] border border-[#cbc8c0] disabled:opacity-50"
       >
         {loading ? 'Extracting…' : 'Extract with AI'}
       </button>
@@ -139,7 +139,7 @@ export default function AiQuotationImport({
           </p>
 
           {issues.length > 0 && (
-            <div className="mt-4 rounded-lg bg-[#fff8ed] p-4">
+            <div className="mt-4 rounded-lg bg-[#eeece5] p-4">
               <strong>Details requiring clarification</strong>
               <ul className="mt-2 list-disc pl-5 text-sm">
                 {issues.map((issue, index) => (
@@ -148,7 +148,7 @@ export default function AiQuotationImport({
                     <input
                       aria-label={`Resolution for issue ${index + 1}`}
                       placeholder="How was this clarified with the supplier?"
-                      className="mt-2 w-full rounded-lg border border-[#ded8cc] p-2 text-sm"
+                      className="mt-2 w-full rounded-lg border border-[#d8d5cd] p-2 text-sm"
                       value={resolutions[index] ?? ''}
                       onChange={e => setResolutions(current => {
                         const next = [...current]
@@ -164,7 +164,7 @@ export default function AiQuotationImport({
 
           <AiQuotationDraftEditor draft={draft} onChange={setDraft} />
 
-          <pre className="mt-4 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-[#f6f3eb] p-4 text-xs">
+          <pre className="mt-4 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-[#f5f3ec] p-4 text-xs">
             {JSON.stringify(draft, null, 2)}
           </pre>
 
@@ -190,7 +190,7 @@ export default function AiQuotationImport({
                 }
               }
             }}
-            className="mt-4 rounded-full bg-[#123c3e] px-7 py-3 text-sm text-white disabled:opacity-40"
+            className="mt-4 rounded-full bg-[#e8e6df] px-7 py-3 text-sm text-[#292929] border border-[#cbc8c0] disabled:opacity-40"
           >
             {applied ? 'Added to Package Options' : 'Apply Reviewed Draft'}
           </button>

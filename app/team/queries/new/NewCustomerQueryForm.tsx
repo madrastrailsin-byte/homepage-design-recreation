@@ -16,7 +16,7 @@ const categories: { key: Category; label: string; age: string }[] = [
 ]
 
 const inputClass =
-  'mt-1 w-full rounded-lg border border-[#ded8cc] bg-white px-3 py-2 text-sm text-[#173d3e] outline-none focus:border-[#b79b69]'
+  'mt-1 w-full rounded-lg border border-[#d8d5cd] bg-white px-3 py-2 text-sm text-[#292929] outline-none focus:border-[#bdbbb4]'
 
 type ExistingQuery = {
   id: string
@@ -177,18 +177,18 @@ export default function NewCustomerQueryPreview({
   }
 
   return (
-    <main className="min-h-screen bg-[#f6f3eb] px-6 py-5 text-[#173d3e]">
+    <main className="crm-query-form min-h-screen bg-[#f5f3ec] px-6 py-5 text-[#292929]">
       <div className="mx-auto max-w-7xl">
-        <Link href="/team" className="text-sm text-[#96794c]">
+        <Link href="/team" className="text-sm text-[#777771]">
           ← Back to Dashboard
         </Link>
 
         <div className="mt-3">
-          <p className="text-xs uppercase tracking-[0.25em] text-[#a18453]">
+          <p className="text-xs uppercase tracking-[0.25em] text-[#777771]">
             MadrasTrails · Private Workspace
           </p>
           <h1 className="mt-1 font-serif text-3xl">{initialQuery ? 'Edit Customer Query' : 'New Customer Query'}</h1>
-          <p className="mt-1 text-xs text-[#697978]">
+          <p className="mt-1 text-xs text-[#777771]">
             Capture the essential details before preparing a personalised journey.
           </p>
         </div>
@@ -206,7 +206,7 @@ export default function NewCustomerQueryPreview({
             }} />
         </div>}
         <form ref={formRef} onSubmit={validateForm} className="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-          <section className="rounded-xl border border-[#e6dfd1] bg-white p-5">
+          <section className="rounded-xl border border-[#d8d5cd] bg-white p-5">
             <h2 className="font-serif text-2xl">Customer Details</h2>
 
             <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
@@ -261,17 +261,17 @@ export default function NewCustomerQueryPreview({
             </div>
           </section>
 
-          <section className="rounded-xl border border-[#e6dfd1] bg-white p-5">
+          <section className="rounded-xl border border-[#d8d5cd] bg-white p-5">
             <h2 className="font-serif text-2xl">Traveller Details</h2>
-            <p className="mt-2 text-sm text-[#718080]">
+            <p className="mt-2 text-sm text-[#777771]">
               Traveller categories match the existing Plan Your Journey experience.
             </p>
 
             <div className="mt-3 grid grid-cols-2 gap-3">
               {categories.map(category => (
-                <label key={category.key} className="rounded-lg border border-[#e6dfd1] p-3">
+                <label key={category.key} className="rounded-lg border border-[#d8d5cd] p-3">
                   <span className="block text-sm font-medium">{category.label}</span>
-                  <span className="mt-1 block text-xs text-[#718080]">{category.age}</span>
+                  <span className="mt-1 block text-xs text-[#777771]">{category.age}</span>
                   <input
                     type="text"
                     inputMode="numeric"
@@ -316,10 +316,10 @@ export default function NewCustomerQueryPreview({
           </section>
 
           <div className="lg:col-span-2 flex items-center justify-between">
-            <p className="text-sm text-[#697978]">{message}</p>
+            <p className="text-sm text-[#777771]">{message}</p>
             <button
               type="submit" disabled={saving}
-              className="rounded-full bg-[#123c3e] px-6 py-2.5 text-sm font-medium text-white"
+              className="rounded-full bg-[#e8e6df] px-6 py-2.5 text-sm font-medium text-[#292929] border border-[#cbc8c0]"
             >
               {saving ? 'Saving…' : 'Save & Proceed →'}
             </button>

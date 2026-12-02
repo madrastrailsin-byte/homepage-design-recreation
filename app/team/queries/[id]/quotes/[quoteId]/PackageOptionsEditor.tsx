@@ -46,6 +46,7 @@ type Cost = {
   selectedChildIndices?: number[]
   // String preserves partially typed decimal rates and manual overrides.
   rateOverride?: string
+  rateLocked?: boolean
 }
 
 type PackageOption = {
@@ -213,10 +214,11 @@ function CostRow({ cost, travellers, rates, onChange, onRemove, rowNumber }: {
           onChange={event => { const value = event.target.value; if (/^\d*$/.test(value)) onChange({ quantityOverride: value === '' ? '' : Number(value) }) }} />}
       </td>
       <td><input aria-label={`INR rate ${rowNumber}`} type="number" min="0.0000001" step="any"
-        disabled={cost.currency === 'INR'} value={rateValue} placeholder="Rate"
+        disabled={cost.currency === 'INR' || cost.rateLocked}
+        value={rateValue} placeholder="Rate"
         title={cost.rateOverride !== undefined ? 'Manual rate' : 'Indicative automatic rate'}
         onChange={event => onChange({ rateOverride: event.target.value })} />
-        {cost.rateOverride !== undefined && cost.currency !== 'INR' && <button type="button" className={styles.rateReset}
+        {cost.rateOverride !== undefined && cost.currency !== 'INR' && !cost.rateLocked && <button type="button" className={styles.rateReset}
           onClick={() => onChange({ rateOverride: undefined })} aria-label={`Use automatic rate ${rowNumber}`}>Auto</button>}
       </td>
       <td className={styles.lineTotal}>{converted === null ? <span title={quantity === null ? 'Enter a valid quantity / category' : rate === null ? 'Enter a valid INR rate' : 'Enter a valid unit cost'}>Pending</span> : formatInr(converted)}</td>
@@ -256,9 +258,10 @@ export default function PackageOptionsEditor({ queryId, quotationId, queryContex
   const [vendorBusy, setVendorBusy] = useState(false)
   const [showImport, setShowImport] = useState(false)
   const [referenceCurrency, setReferenceCurrency] = useState('USD')
-  const [referenceRates, setReferenceRates] = useState<Record<string, string>>({})
+  const [manualSaving, setManualSaving] = useState(false)
   const router = useRouter()
-  const { quote, loaded, message, setMessage, saveQuote, flush, appendAiOptions } = useTeamQuote<Quote>(id, quoteId)
+  const { quote, loaded, message, setMessage, saveQuote, flush, appendAiOptions } = useTeamQuote<Quote & { referenceRates?: Record<string, string> }>(id, quoteId)
+  const referenceRates = quote?.referenceRates ?? {}
   const [fx, setFx] = useState<FxState>({
     rates: null, updatedAt: null, status: 'loading',
   })
@@ -292,14 +295,28 @@ export default function PackageOptionsEditor({ queryId, quotationId, queryContex
     return () => controller.abort()
   }, [])
 
-  function save(options: PackageOption[], travellers?: Travellers) {
+  function save(
+    options: PackageOption[],
+    travellers?: Travellers,
+    rates = referenceRates
+  ) {
     if (!quote) {
       setMessage('Quotation not found.')
       return false
     }
     saveQuote({
       ...quote,
-      options,
+      referenceRates: rates,
+      options: options.map(option => ({
+        ...option,
+        costs: option.costs.map(cost => ({
+          ...cost,
+          ...(cost.currency !== 'INR' &&
+            rates[cost.currency] !== undefined
+            ? { rateOverride: rates[cost.currency], rateLocked: true }
+            : { rateLocked: false })
+        }))
+      })),
       ...(travellers ? { travellers } : {}),
       updatedAt: new Date().toISOString(),
     })
@@ -514,7 +531,7 @@ export default function PackageOptionsEditor({ queryId, quotationId, queryContex
               event.preventDefault()
               if (await flush()) router.push('/team')
             }}
-          className="text-sm text-[#96794c]"
+          className="text-sm text-[#777771]"
         >
           ← Dashboard
         </Link>
@@ -553,6 +570,17 @@ export default function PackageOptionsEditor({ queryId, quotationId, queryContex
                 setVendorBusy(true)
                 try { if (await flush()) await onPreferQuotation(quoteId) } finally { setVendorBusy(false) }
               }}>{quotations.some(item => item.id === quoteId && item.selected) ? 'Preferred for client ✓' : 'Use for client'}</button>}
+            <button type="button"
+              disabled={manualSaving}
+              className={styles.sheetButton}
+              onClick={async () => {
+                setManualSaving(true)
+                try { await flush() }
+                finally { setManualSaving(false) }
+              }}>
+              {manualSaving ? 'Saving…' : 'Save'}
+            </button>
+            <span role="status" className={styles.hint}>{message}</span>
             {onCreateQuotation && <button type="button" disabled={vendorBusy} onClick={() => setAddingVendor(value => !value)}>
               {addingVendor ? 'Cancel' : '+ Another quotation'}
             </button>}
@@ -597,9 +625,10 @@ export default function PackageOptionsEditor({ queryId, quotationId, queryContex
                   title={`Apply a manual INR rate to all ${referenceCurrency} cost rows in this quotation`}
                   onChange={event => {
                     const value = event.target.value
-                    setReferenceRates(current => ({ ...current, [referenceCurrency]: value }))
-                    save((quote.options ?? []).map(option => ({ ...option, costs: option.costs.map(cost =>
-                      cost.currency === referenceCurrency ? { ...cost, rateOverride: value } : cost) })))
+                    save(quote.options ?? [], undefined, {
+                      ...referenceRates,
+                      [referenceCurrency]: value
+                    })
                   }} />
               </div></td>
               <td><button type="button" className={styles.sheetButton} onClick={() => setShowImport(value => !value)}>
@@ -680,14 +709,14 @@ export default function PackageOptionsEditor({ queryId, quotationId, queryContex
         {!options.length && <p className={styles.empty}>No package options yet. Add your first option above.</p>}
 
         <div className={styles.saveBar}>
-          <p className="text-sm text-[#718080]">Changes save automatically.</p>
+          <p className="text-sm text-[#777771]">Changes save automatically.</p>
           <button type="button" onClick={continueToPricing}
-            className="rounded-full bg-[#123c3e] px-7 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#1c5052]">
+            className="rounded-full bg-[#e8e6df] px-7 py-3 text-sm font-semibold text-[#292929] border border-[#cbc8c0] transition-colors hover:bg-[#dcdad3]">
             Save &amp; Continue to Pricing →
           </button>
         </div>
 
-        <p role="status" className="mt-2 text-sm text-[#718080]">
+        <p role="status" className="mt-2 text-sm text-[#777771]">
           {message}
         </p>
       </div>

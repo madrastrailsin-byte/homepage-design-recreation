@@ -53,7 +53,7 @@ function normalize(draft: unknown[]): Option[] {
   })
 }
 
-const field = 'mt-1 w-full rounded-lg border border-[#ded8cc] p-2 text-sm'
+const field = 'mt-1 w-full rounded-lg border border-[#d8d5cd] p-2 text-sm'
 
 export default function AiQuotationDraftEditor({
   draft, onChange,
@@ -83,7 +83,7 @@ export default function AiQuotationDraftEditor({
   return (
     <div className="mt-5 space-y-5">
       {options.map((option, oi) => (
-        <section key={oi} className="rounded-lg border border-[#ded8cc] p-4">
+        <section key={oi} className="rounded-lg border border-[#d8d5cd] p-4">
           <label className="text-sm font-semibold">
             Package Option {oi + 1}
             <input className={field} value={option.name ?? ''}
@@ -92,7 +92,7 @@ export default function AiQuotationDraftEditor({
           </label>
 
           {option.hotels.map((hotel, hi) => (
-            <div key={hi} className="mt-4 rounded-lg bg-[#f6f3eb] p-4">
+            <div key={hi} className="mt-4 rounded-lg bg-[#f5f3ec] p-4">
               <p className="text-sm font-semibold">Hotel {hi + 1}</p>
               <div className="mt-2 grid grid-cols-2 gap-3">
                 {(['city', 'name', 'stars'] as const).map(key => (
@@ -115,7 +115,7 @@ export default function AiQuotationDraftEditor({
           ))}
 
           {option.costs.map((cost, ci) => (
-            <div key={ci} className="mt-4 rounded-lg bg-[#f6f3eb] p-4">
+            <div key={ci} className="mt-4 rounded-lg bg-[#f5f3ec] p-4">
               <p className="text-sm font-semibold">Supplier Cost {ci + 1}</p>
               <div className="mt-2 grid grid-cols-2 gap-3">
                 <label className="text-xs">

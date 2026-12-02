@@ -49,6 +49,23 @@
   min-width: 160px;
 }
 
+.crm-query-form h1,
+.crm-query-form h2 {
+  font-family: var(--font-catamaran), Arial, sans-serif;
+  font-weight: 600;
+}
+
+.crm-query-form input[type="number"],
+.crm-query-form input[type="date"],
+.crm-query-form input[type="tel"],
+.crm-query-form input[name="phone"] {
+  font-family: var(--font-team-outfit), sans-serif;
+  font-weight: 400;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+
 /* Financial transaction entry */
 .mt-finance-entry {
   margin: 0 16px 16px;
@@ -120,6 +137,7 @@
   color: #a04f44;
   margin-top: 10px;
 }
+
 
 .mt-receipt-link {
   display: inline-flex;
