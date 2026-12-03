@@ -256,14 +256,40 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
                 }).format(value)
 
                 const cents = (value: number) => Math.round(value * 100) / 100
-                const beforeTax = cents(land ?? 0) + cents(airfare ?? 0)
+                const discount = prices.discountInr ?? 0
+                const originalPackage = (land ?? 0) + discount
+                const priceLines = prices.packageLines ?? []
+                const hasBreakdown = priceLines.length > 0 && priceLines.every(line => valid(line.amount))
+                  && Math.abs(priceLines.reduce((total, line) => total + line.amount, 0) - originalPackage) < 0.015
+                const discountLabel = discount > 0 ? `Discount (${(discount / originalPackage * 100).toFixed(2)}%)` : 'Discount'
+                const flightCost = airfare ?? 0
+                const beforeTax = cents(land ?? 0) + cents(flightCost)
                 const finalInr = Math.ceil(prices.totalWithFlights)
                 const rounding = cents(finalInr - beforeTax - cents(gst ?? 0) - cents(tcs ?? 0))
-                const landParty = people.map(person =>
-                  `${person.count} ${travellerLabel(person.label, person.count).toLocaleLowerCase('en-IN')}`
-                ).join(' · ')
-                const landPackageLabel = landParty ? `Total land package (${landParty})` : 'Total land package'
-
+                const packageLineOrder = (label: string) =>
+                  label === 'Land package' ? 0 : label === 'Visa' ? 2 : label === 'Travel insurance' ? 3 : 1
+                const summaryRows: Array<{
+                  label: string; amount: number; kind?: 'subtotal' | 'tax'
+                }> = [
+                  ...(hasBreakdown ? [...priceLines]
+                    .sort((a, b) => packageLineOrder(a.label) - packageLineOrder(b.label))
+                    .map(line => ({
+                      ...line,
+                      label: line.label === 'Land package' ? 'Land Package Cost' : line.label,
+                    })) : []),
+                  ...(discount > 0 ? [
+                    { label: 'Total package cost before discount', amount: originalPackage, kind: 'subtotal' as const },
+                    { label: discountLabel, amount: -discount },
+                  ] : []),
+                  ...(flightCost > 0 ? [
+                    { label: discount > 0 ? 'Discounted package cost' : 'Package cost', amount: land ?? 0, kind: 'subtotal' as const },
+                    { label: 'Flights', amount: flightCost },
+                  ] : []),
+                  { label: 'Total cost before taxes', amount: beforeTax, kind: 'subtotal' },
+                  { label: 'GST (5%)', amount: gst ?? 0, kind: 'tax' },
+                  { label: 'TCS (2%)', amount: tcs ?? 0, kind: 'tax' },
+                  ...(Math.abs(rounding) >= 0.01 ? [{ label: 'Rounding adjustment', amount: rounding }] : []),
+                ]
 
                 return <article key={index} className={styles.costCard}>
                   {p.options.length > 1 && <div className={styles.costOptionTitle}><span>STAY SELECTION {String(index + 1).padStart(2, '0')}</span><h3 className="font-serif">{optionHeading}</h3></div>}
@@ -274,51 +300,19 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
                   <div className={`${styles.costTableWrap} ${styles.desktopPricing}`}>
                     <table className={styles.costTable}>
                       <colgroup><col className={styles.costColName} /><col className={styles.costColGuests} /><col className={styles.costColPerson} /><col className={styles.costColAmount} /></colgroup>
-                      <thead><tr><th scope="col">Travellers / Details</th><th scope="col">Guests</th><th scope="col">Per person</th><th scope="col">Amount (INR)</th></tr></thead>
+                      <thead><tr><th scope="col" colSpan={3}>Package details</th><th scope="col">Amount (INR)</th></tr></thead>
                       <tbody>
-                        {detailed ? <>
-                          {people.map((person, j) => <tr key={j} className={styles.personRow}>
-                            <td>{travellerLabel(person.label, person.count)}</td>
-                            <td>{person.count}</td>
-                            <td>{money(person.landBeforeTax ?? 0)}</td>
-                            <td>{money((person.landBeforeTax ?? 0) * person.count)}</td>
-                          </tr>)}
-
-                          <tr className={styles.subtotalRow}>
-                            <th scope="row" colSpan={3}>Total land package</th>
-                            <td>{money(land ?? 0)}</td>
+                        {detailed ? summaryRows.map(({ label, amount, kind }, row) => (
+                          <tr key={row} className={kind === 'subtotal' ? styles.subtotalRow : kind === 'tax' ? styles.taxRow : undefined}>
+                            <th scope="row" colSpan={3}>{label}</th>
+                            <td>{money(amount)}</td>
                           </tr>
-
-                          <tr>
-                            <th scope="row" colSpan={3}>Flights</th>
-                            <td>{money(airfare ?? 0)}</td>
-                          </tr>
-
-                          <tr className={styles.subtotalRow}>
-                            <th scope="row" colSpan={3}>Total cost before taxes</th>
-                            <td>{money(beforeTax)}</td>
-                          </tr>
-
-                          <tr className={styles.taxRow}>
-                            <th scope="row" colSpan={3}>GST</th>
-                            <td>{money(gst ?? 0)}</td>
-                          </tr>
-
-                          <tr className={styles.taxRow}>
-                            <th scope="row" colSpan={3}>TCS</th>
-                            <td>{money(tcs ?? 0)}</td>
-                          </tr>
-
-                          {Math.abs(rounding) >= 0.01 && <tr>
-                            <th scope="row" colSpan={3}>Rounding adjustment</th>
-                            <td>{money(rounding)}</td>
-                          </tr>}
-                        </> : <tr>
+                        )) : <tr>
                           <td colSpan={4}>Detailed price breakdown requires refreshed pricing.</td>
                         </tr>}
                       </tbody>
                       <tfoot><tr className={styles.totalRow}>
-                        <th scope="row" colSpan={3} className="font-serif">Total package cost</th>
+                        <th scope="row" colSpan={3} className="font-serif">Final package cost</th>
                         <td>{priceLabel(finalInr)}</td>
                       </tr></tfoot>
                     </table>
@@ -326,28 +320,16 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
                   <div className={styles.mobilePricing}>
                     {detailed ? (
                       <dl className={styles.mobilePriceRows}>
-                        {people.map((person, j) => (
-                          <div key={j} className={styles.mobilePriceRow}>
-                            <dt>Land per person{people.length > 1 && <span>{travellerLabel(person.label, 1)}</span>}</dt>
-                            <dd>{money(person.landBeforeTax ?? 0, 0)}</dd>
-                          </div>
-                        ))}
-                        {[
-                          { label: landPackageLabel, amount: land ?? 0, subtotal: true },
-                          { label: 'Flights', amount: airfare ?? 0 },
-                          { label: 'Total cost before taxes', amount: beforeTax, subtotal: true },
-                          { label: 'GST', amount: gst ?? 0 },
-                          { label: 'TCS', amount: tcs ?? 0 },
-                        ].map(({ label, amount, subtotal }) => (
-                          <div key={label} className={`${styles.mobilePriceRow} ${subtotal ? styles.mobilePriceSubtotal : ''}`}>
-                            <dt>{label}</dt><dd>{money(amount, 0)}</dd>
+                        {summaryRows.map(({ label, amount, kind }, row) => (
+                          <div key={row} className={`${styles.mobilePriceRow} ${kind === 'subtotal' ? styles.mobilePriceSubtotal : ''}`}>
+                            <dt>{label}</dt><dd>{money(amount)}</dd>
                           </div>
                         ))}
                       </dl>
                     ) : <p className={styles.priceNote}>Detailed price breakdown requires refreshed pricing.</p>}
                     <dl className={styles.mobilePriceTotal}>
                       <div className={styles.mobilePriceRow}>
-                        <dt className="font-serif">Total package cost</dt><dd>{priceLabel(finalInr)}</dd>
+                        <dt className="font-serif">Final package cost</dt><dd>{priceLabel(finalInr)}</dd>
                       </div>
                       {people.map((person, j) => (
                         <div key={j} className={styles.mobilePriceRow}>

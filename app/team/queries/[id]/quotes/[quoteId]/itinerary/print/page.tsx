@@ -60,6 +60,12 @@ export default async function PrivatePrintPage({
           <PrintButton />
         </div>
 
+        {payload.options.some(option => !option.prices.packageLines &&
+          (option.prices.landBeforeTax ?? 0) + (option.prices.discountInr ?? 0) > 0) && (
+          <p className="bg-[#eeece5] px-6 pb-3 text-sm text-[#153e40] print:hidden">
+            This quote has saved totals only. Open Pricing Calculator and select Save Prices &amp; Continue to Itinerary to generate the itemized prices.
+          </p>
+        )}
         <ItineraryDocument p={payload} />
       </>
     )

@@ -1,4 +1,4 @@
-import { pricingFingerprint, type PublicPriceSnapshot } from './itineraryPricing'
+import { pricingFingerprint, type PublicPriceSnapshot, type PublicOptionPrice } from './itineraryPricing'
 
 export const itineraryMeals = ['Breakfast', 'Lunch', 'Dinner'] as const
 export type ItineraryMeal = typeof itineraryMeals[number]
@@ -14,13 +14,15 @@ export type PublicOption = {
   name: string
   hotels: PublicHotel[]
   prices: {
+    discountInr?: PublicOptionPrice['discountInr']
+    packageLines?: PublicOptionPrice['packageLines']
     landBeforeTax?: number
     flightsBeforeTax?: number
     totalWithFlights: number
     totalWithoutFlights: number
     gst?: number
     tcs?: number
-    perPerson: Array<{ label: string; count: number; landBeforeTax?: number; withFlights: number; withoutFlights: number }>
+    perPerson: PublicOptionPrice['perPerson']
   }
 }
 export type PublicItineraryPayload = {
@@ -112,6 +114,13 @@ export function buildPublicPayload(draft: DraftInput, query: QueryInput, quote: 
       })),
       prices: {
         totalWithFlights: positiveMoney(price.totalWithFlights),
+        ...(Array.isArray(price.packageLines) ? {
+          packageLines: price.packageLines.map(line => ({
+            label: clean(line.label), amount: positiveMoney(line.amount),
+          })),
+        } : {}),
+        ...(typeof price.discountInr === 'number' && price.discountInr > 0
+          ? { discountInr: positiveMoney(price.discountInr) } : {}),
         ...(typeof price.landBeforeTax === 'number'
           ? { landBeforeTax: positiveMoney(price.landBeforeTax) } : {}),
         ...(typeof price.flightsBeforeTax === 'number'
@@ -123,6 +132,8 @@ export function buildPublicPayload(draft: DraftInput, query: QueryInput, quote: 
         perPerson: price.perPerson.map(p => ({
           label: clean(p.label), count: p.count,
           withFlights: positiveMoney(p.withFlights),
+          ...(typeof p.originalLandPerPerson === 'number'
+            ? { originalLandPerPerson: positiveMoney(p.originalLandPerPerson) } : {}),
           ...(typeof p.landBeforeTax === 'number'
             ? { landBeforeTax: positiveMoney(p.landBeforeTax) } : {}),
 

@@ -30,7 +30,10 @@ export function pricingFingerprint(options: unknown, travellers: unknown): strin
   return (hash >>> 0).toString(16)
 }
 
+export type PackagePriceLine = { label: string; amount: number }
+
 export type CustomerPrice = {
+  originalLandPerPerson?: number
   landBeforeTax?: number
   label: string
   count: number
@@ -39,6 +42,8 @@ export type CustomerPrice = {
 }
 
 export type PublicOptionPrice = {
+  discountInr?: number
+  packageLines?: PackagePriceLine[]
   landBeforeTax?: number
   flightsBeforeTax?: number
   optionId: string
