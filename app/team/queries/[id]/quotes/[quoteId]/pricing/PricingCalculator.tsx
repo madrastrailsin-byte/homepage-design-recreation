@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react'
 import { createSupabaseBrowserClient } from '../../../../../../../lib/supabase/browser'
 import { pricingFingerprint } from '../../../../../../../lib/team/itineraryPricing'
 
-type CostCategory = 'land' | 'visa' | 'insurance' | 'flight'
+type CostCategory = 'land' | 'visa' | 'insurance' | 'flight' | 'additional'
 type PricingBasis = 'group' | 'adult' | 'childWithBed' | 'childWithoutBed' | 'child' | 'person'
 type ActiveBasis = 'group' | 'adult' | 'childWithBed' | 'childWithoutBed'
 type PriceVariant = 'base' | 'withFlights' | 'withTaxes' | 'allIncluded'
@@ -41,6 +41,7 @@ type PricingSettings = {
   taxSettingsVersion?: number
   visaTaxesIncluded?: boolean
   insuranceTaxesIncluded?: boolean
+  additionalTaxesIncluded?: boolean
   gstVisaApplies: boolean
   gstVisaPct: string
   gstInsuranceApplies: boolean
@@ -113,6 +114,7 @@ const COMPONENTS: { key: CostCategory; label: string }[] = [
   { key: 'visa', label: 'Visa' },
   { key: 'insurance', label: 'Travel insurance' },
   { key: 'flight', label: 'Flights' },
+  { key: 'additional', label: 'Additional services' },
 ]
 const CUSTOMER_TYPES: { key: CustomerType; label: string }[] = [
   { key: 'adult', label: 'Adult' },
@@ -175,7 +177,7 @@ function inferredChildrenWithBed(option: PackageOption, travellers?: Travellers)
 }
 
 function calculate(option: PackageOption, travellers: Travellers | undefined, rates: Record<string, number> | null) {
-  const byCategory: Record<CostCategory, number> = { land: 0, visa: 0, insurance: 0, flight: 0 }
+  const byCategory: Record<CostCategory, number> = { land: 0, visa: 0, insurance: 0, flight: 0, additional: 0 }
   const byBasis: Record<ActiveBasis, CostAllocation> = {
     group: { base: 0, flights: 0, gst: 0, tcs: 0, flightGst: 0, flightTcs: 0 },
     adult: { base: 0, flights: 0, gst: 0, tcs: 0, flightGst: 0, flightTcs: 0 },
@@ -185,13 +187,14 @@ function calculate(option: PackageOption, travellers: Travellers | undefined, ra
   const settings = { ...DEFAULT_PRICING, ...option.pricing }
   const markupPct = parsePercent(settings.markupPct)
   const validPercentages = markupPct !== null
-  // Fixed demo policy: GST 5% and TCS 2% on land, optional together on visa/insurance.
+  // Fixed demo policy: GST 5% and TCS 2% on land, with switches for other non-flight services.
   // Flights are handled outside this calculator's tax and markup calculations.
   const taxIncluded: Record<CostCategory, boolean> = {
     land: true,
     visa: settings.visaTaxesIncluded === true,
     insurance: settings.insuranceTaxesIncluded === true,
     flight: false,
+    additional: settings.additionalTaxesIncluded !== false,
   }
   let incompleteRows = 0
   let markup = 0
@@ -236,7 +239,7 @@ function calculate(option: PackageOption, travellers: Travellers | undefined, ra
     tcs += rowTcs
   }
 
-  const eligibleSupplier = byCategory.land + byCategory.visa + byCategory.insurance
+  const eligibleSupplier = byCategory.land + byCategory.visa + byCategory.insurance + byCategory.additional
   const supplierTotal = eligibleSupplier + byCategory.flight
   const sellingSubtotal = eligibleSupplier + markup
   const totalWithFlights = sellingSubtotal + byCategory.flight
@@ -503,6 +506,7 @@ export default function PricingCalculator() {
         {options.map((option, optionIndex) => {
           const result = calculate(option, travellers, fx.rates)
           const { settings } = result
+          const hasAdditionalServices = (option.costs || []).some(cost => cost.category === 'additional')
           const supplierReady = (option.costs?.length ?? 0) > 0 && result.incompleteRows === 0
           const amount = (value: number) => result.ready ? money(value) : 'Pending'
           return (
@@ -518,6 +522,9 @@ export default function PricingCalculator() {
                   <div className={styles.taxChoices}><span className={styles.hint}>Land package: included</span>
                     <TaxCheckbox label="Visa" checked={settings.visaTaxesIncluded === true} onChange={visaTaxesIncluded => updatePricing(option.id, { visaTaxesIncluded })} />
                     <TaxCheckbox label="Travel Insurance" checked={settings.insuranceTaxesIncluded === true} onChange={insuranceTaxesIncluded => updatePricing(option.id, { insuranceTaxesIncluded })} />
+                    {hasAdditionalServices && <TaxCheckbox label="Additional services"
+                      checked={settings.additionalTaxesIncluded !== false}
+                      onChange={additionalTaxesIncluded => updatePricing(option.id, { additionalTaxesIncluded })} />}
                     <TaxCheckbox label="Flights"
   checked={settings.gstFlightsApplies === true && settings.tcsFlightsApplies === true}
   onChange={checked => updatePricing(option.id, {
@@ -536,7 +543,7 @@ export default function PricingCalculator() {
                   <div className={styles.sheetScroll}>
                     <table className={`${styles.sheetTable} ${styles.moneyTable}`} aria-label={`Supplier costs for ${option.name}`}>
                       <thead><tr><th scope="col">Service</th><th scope="col">Cost ₹</th></tr></thead>
-                      <tbody>{COMPONENTS.map(component => <tr key={component.key}><th scope="row">{component.label}</th><td>{supplierReady ? money(result.byCategory[component.key]) : 'Pending'}</td></tr>)}</tbody>
+                      <tbody>{COMPONENTS.filter(component => component.key !== 'additional' || hasAdditionalServices).map(component => <tr key={component.key}><th scope="row">{component.label}</th><td>{supplierReady ? money(result.byCategory[component.key]) : 'Pending'}</td></tr>)}</tbody>
                       <tfoot><tr><th scope="row">Total supplier cost</th><td>{supplierReady ? money(result.supplierTotal) : 'Pending'}</td></tr></tfoot>
                     </table>
                   </div>

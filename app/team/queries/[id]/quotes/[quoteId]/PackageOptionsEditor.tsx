@@ -33,7 +33,7 @@ type Travellers = {
 
 type Cost = {
   id: string
-  category: 'land' | 'visa' | 'insurance' | 'flight'
+  category: 'land' | 'visa' | 'insurance' | 'flight' | 'additional'
   description: string
   currency: string
   // Empty new amounts remain blank until staff enter a supplier price.
@@ -178,7 +178,7 @@ function CostRow({ cost, travellers, rates, onChange, onRemove, rowNumber }: {
       <td><select aria-label={`Service ${rowNumber}`} value={cost.category}
         onChange={event => onChange({ category: event.target.value as Cost['category'] })}>
         <option value="land">Land Package</option><option value="visa">Visa</option>
-        <option value="insurance">Travel Insurance</option><option value="flight">Flight</option>
+        <option value="insurance">Travel Insurance</option><option value="flight">Flight</option><option value="additional">Additional Service</option>
       </select></td>
       <td><input aria-label={`Details ${rowNumber}`} value={cost.description} placeholder="Optional details"
         onChange={event => onChange({ description: event.target.value })} /></td>
@@ -685,7 +685,7 @@ export default function PackageOptionsEditor({ queryId, quotationId, queryContex
             <div className={styles.sheetSectionHeading}><h3>Supplier Costing</h3>
               <label className={styles.addService}>+ Cost row
                 <select aria-label={`Add cost service for ${option.name}`} value="" onChange={event => { if (event.target.value) addCost(option.id, event.target.value as Cost['category']) }}>
-                  <option value="">Choose service…</option><option value="land">Land Package</option><option value="visa">Visa</option><option value="insurance">Travel Insurance</option><option value="flight">Flight</option>
+                  <option value="">Choose service…</option><option value="land">Land Package</option><option value="visa">Visa</option><option value="insurance">Travel Insurance</option><option value="flight">Flight</option><option value="additional">Additional Service</option>
                 </select>
               </label></div>
             <div className={styles.sheetScroll}>
@@ -696,7 +696,7 @@ export default function PackageOptionsEditor({ queryId, quotationId, queryContex
                   onChange={patch => updateCost(option.id, cost.id, patch)} onRemove={() => modifyOption(option.id, current => ({ ...current, costs: current.costs.filter(item => item.id !== cost.id) }))} />)}
                   <tr className={styles.newCostRow}>
                     <td><select aria-label={`Choose service for new cost in ${option.name}`} value="" onChange={event => { if (event.target.value) addCost(option.id, event.target.value as Cost['category']) }}>
-                      <option value="">Choose service…</option><option value="land">Land Package</option><option value="visa">Visa</option><option value="insurance">Travel Insurance</option><option value="flight">Flight</option>
+                      <option value="">Choose service…</option><option value="land">Land Package</option><option value="visa">Visa</option><option value="insurance">Travel Insurance</option><option value="flight">Flight</option><option value="additional">Additional Service</option>
                     </select></td>
                     <td colSpan={8}><span className={styles.hint}>Choose a service to add a cost line.</span></td>
                   </tr>
