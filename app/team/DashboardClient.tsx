@@ -1,6 +1,6 @@
 'use client'
 
-import { LayoutDashboard, Wallet, ArrowDownLeft, ArrowUpRight, Calculator, PieChart } from 'lucide-react'
+import { LayoutDashboard, Wallet, ArrowDownLeft, ArrowUpRight, Calculator } from 'lucide-react'
 
 import Link from 'next/link'
 import { Outfit } from 'next/font/google'
@@ -21,6 +21,7 @@ import { createSupabaseBrowserClient } from '../../lib/supabase/browser'
 
 type QueryStatus = 'Draft' | 'Shared' | 'Confirmed' | 'Dropped' | 'Cancelled'
 const STATUSES: QueryStatus[] = ['Draft', 'Confirmed', 'Cancelled']
+const referenceOrder = new Intl.Collator('en-IN', { numeric: true })
 
 type TeamQuery = {
   id: string
@@ -64,8 +65,6 @@ function activityLabel(value: string) {
 
 const selectClass = 'w-full rounded-lg border   px-3 py-2 text-sm  outline-none  disabled:opacity-50'
 
-const referenceOrder = new Intl.Collator('en-IN', { numeric: true })
-
 export default function DashboardClient({
   username,
   isAdmin,
@@ -85,40 +84,27 @@ export default function DashboardClient({
   const [message, setMessage] = useState('')
   const [activeSection, setActiveSection] = useState('Dashboard')
 
+  const sections = [
+    { label: 'Dashboard', Icon: LayoutDashboard },
+    { label: 'Customer Queries', Icon: ClipboardList },
+    ...(isAdmin ? [
+      { label: 'Client Accounts', Icon: Wallet },
+      { label: 'Collections', Icon: ArrowDownLeft },
+      { label: 'Payments', Icon: ArrowUpRight },
+      { label: 'Tax Ledger', Icon: Calculator }
+    ] : [])
+  ]
+
   const [salesMonth, setSalesMonth] = useState('')
   const { finance, financeError } = useDashboardFinance(
     supabase, isAdmin && activeSection === 'Dashboard'
   )
 
   const businessQueries = queries.filter(q => !q.is_test)
-  const validIds = new Set(businessQueries.map(q => q.id))
-  const confirmedIds = new Set(
-    businessQueries.filter(q => q.status === 'Confirmed').map(q => q.id)
-  )
-
-  const bookings = (finance?.bookings ?? []).filter(
-    b => confirmedIds.has(b.query_id)
-  )
-
-  const historicalBookings = (finance?.bookings ?? []).filter(
-    b => validIds.has(b.query_id)
-  )
-
-  const collections = (finance?.collections ?? []).filter(
-    c => validIds.has(c.query_id)
-  )
-
-  const payments = (finance?.payments ?? []).filter(
-    p => validIds.has(p.query_id)
-  )
-
-  const periodBookings = bookings.filter(
-    b => !salesMonth || b.booking_date.startsWith(salesMonth)
-  )
-
-  const months = [...new Set(bookings.map(
-    b => b.booking_date.slice(0, 7)
-  ))].sort().reverse()
+  const collections = finance?.collections ?? []
+  const periods = finance?.performance ?? []
+  const months = periods.filter(row => row.team && row.month).map(row => row.month as string).sort().reverse()
+  const performance = periods.find(row => row.team && row.month === (salesMonth || null))
 
   const ready = Boolean(finance) && !loading
 
@@ -130,76 +116,39 @@ export default function DashboardClient({
     rows.some(row => value(row) == null) ? 'Pending' :
     inr(sum(rows, value))
 
-  const actualProfitKnown =
-    ready && periodBookings.every(b => b.actual_profit != null)
-
-  const marginKnown = actualProfitKnown &&
-    periodBookings.length > 0 &&
-    periodBookings.every(b => Number(b.sales_before_tax) > 0)
-
-  const averageMargin = marginKnown
-    ? (sum(periodBookings, b =>
-        Number(b.actual_profit) / Number(b.sales_before_tax) * 100
-      ) / periodBookings.length).toFixed(2) + '%'
-    : '—'
+  const averageMargin = performance?.margin == null ? '—' : performance.margin.toFixed(2) + '%'
 
   function teamScore(name: string) {
     const member = members.find(
       m => m.username.toLowerCase() === (name === 'Gideon' ? 'admin' : name.toLowerCase())
     )
-    const own = periodBookings.filter(
-      b => b.booked_by === member?.user_id
-    )
+    const own = member && periods.find(row => !row.team && row.booked_by === member.user_id && row.month === (salesMonth || null))
     return {
-      bookings: ready ? own.length : '—',
-      sales: total(own, b => b.sales_before_tax)
+      bookings: ready ? own?.bookings ?? 0 : '—',
+      sales: !ready ? '—' : !own ? inr(0) : own.sales === null ? 'Pending' : inr(own.sales),
     }
   }
 
   function snapshotValue(section: string, label: string): string {
     if (!ready) return '—'
 
-    const received = sum(collections, c => c.amount)
-    const paid = sum(payments, p => p.amount)
+    const summary = finance?.summary
+    const money = (value: number | null | undefined) => value == null ? 'Pending' : inr(value)
 
-    if (section === 'Client Accounts') {
-      if (label === 'Total Payable')
-        return total(historicalBookings, b => b.customer_payable)
-
-      if (label === 'Collected') return inr(received)
-
-      if (label === 'Outstanding') {
-        if (historicalBookings.some(b => b.customer_payable == null))
-          return 'Pending'
-
-        return inr(sum(historicalBookings, b => Math.max(
-          0, Number(b.customer_payable) -
-          sum(collections.filter(c => c.query_id === b.query_id), c => c.amount)
-        )))
-      }
+    if (section === 'Client Accounts' && summary) {
+      if (label === 'Total Payable') return money(summary.customerPayable)
+      if (label === 'Collected') return inr(summary.received)
+      if (label === 'Outstanding') return money(summary.customerOutstanding)
     }
 
     if (section === 'Collections') {
-      return inr(sum(collections.filter(
-        c => c.payment_mode === label
-      ), c => c.amount))
+      return inr(finance?.collectionModes[label] ?? 0)
     }
 
-    if (section === 'Payments') {
-      if (label === 'Total Vendor Payable')
-        return total(historicalBookings, b => b.vendor_payable)
-
-      if (label === 'Total Paid') return inr(paid)
-
-      if (label === 'Vendor Balance') {
-        if (historicalBookings.some(b => b.vendor_payable == null))
-          return 'Pending'
-
-        return inr(sum(historicalBookings, b => Math.max(
-          0, Number(b.vendor_payable) -
-          sum(payments.filter(p => p.query_id === b.query_id), p => p.amount)
-        )))
-      }
+    if (section === 'Payments' && summary) {
+      if (label === 'Total Vendor Payable') return money(summary.vendorPayable)
+      if (label === 'Total Paid') return inr(summary.paid)
+      if (label === 'Vendor Balance') return money(summary.vendorOutstanding)
     }
 
     if (section === 'Tax Ledger') {
@@ -211,13 +160,8 @@ export default function DashboardClient({
     }
 
     if (section === 'Profit Sharing') {
-      const eligible = bookings.filter(b => !b.is_personal)
-      if (eligible.some(b => b.actual_profit == null))
-        return 'Pending'
-
-      const profit = sum(eligible, b => b.actual_profit)
-      return profit < 0 ? 'Pending' :
-        inr(profit * (label.includes('40%') ? .4 : .2))
+      const recipient = label.split(' · ')[0]
+      return money(finance?.allocations.find(a => a.recipient === (recipient === 'Company' ? 'Company Corpus' : recipient))?.allocated)
     }
 
     return '—'
@@ -329,17 +273,7 @@ export default function DashboardClient({
   />
 </div>
           <nav aria-label="Team workspace navigation" className={styles.navigation}>
-  {[
-    { label: 'Dashboard', Icon: LayoutDashboard },
-    { label: 'Customer Queries', Icon: ClipboardList },
-    ...(isAdmin ? [
-      { label: 'Client Accounts', Icon: Wallet },
-      { label: 'Collections', Icon: ArrowDownLeft },
-      { label: 'Payments', Icon: ArrowUpRight },
-      { label: 'Tax Ledger', Icon: Calculator },
-      { label: 'Profit Sharing', Icon: PieChart }
-    ] : [])
-  ].map(({ label, Icon }) => (
+  {sections.map(({ label, Icon }) => (
     <button
       key={label}
       type="button"
@@ -392,6 +326,13 @@ export default function DashboardClient({
               </div>
             </div>
 
+            <nav className={styles.mobileNavigation} aria-label="Mobile workspace navigation">
+              <select aria-label="Workspace section" value={activeSection}
+                onChange={event => setActiveSection(event.target.value)}>
+                {sections.map(({ label }) => <option key={label}>{label}</option>)}
+                {activeSection === 'Profit Sharing' && <option>Profit Sharing</option>}
+              </select>
+            </nav>
           </header>
 
           <div className={`${styles.content} ${activeSection === "Dashboard" ? styles.dashboardHome : ""}`}>
@@ -407,10 +348,10 @@ export default function DashboardClient({
     {financeError && <p role="alert">{financeError}</p>}
     <div className={styles.financialMetrics}>
       {[
-        ['Total Bookings', ready ? String(periodBookings.length) : '—'],
-        ['Total Sales Value', total(periodBookings, b => b.sales_before_tax)],
+        ['Total Bookings', ready ? String(performance?.bookings ?? 0) : '—'],
+        ['Total Sales Value', !ready ? '—' : performance?.sales == null ? 'Pending' : inr(performance.sales)],
         ['Average Profit Margin', averageMargin],
-        ['Actual Profit', total(periodBookings, b => b.actual_profit)]
+        ['Actual Profit', !ready ? '—' : performance?.actual_profit == null ? 'Pending' : inr(performance.actual_profit)]
       ].map(([label, value]) => (
         <div key={label} className={styles.financialCard}>
           <span>{label}</span>
@@ -530,7 +471,7 @@ export default function DashboardClient({
               ) : visible.length === 0 ? (
                 <p className="mx-5 mb-5 rounded-xl border border-dashed  px-4 py-8 text-center text-[13px] ">No matching queries. Create a query or adjust your search.</p>
               ) : (
-                <div className={styles.queryList}>
+                <div className={styles.queryList} role="region" aria-label="Customer queries table" tabIndex={0}>
                   <table className="w-full min-w-[1070px] border-collapse text-left text-[13px]">
                     <thead className=" ">
                       <tr>
@@ -546,8 +487,8 @@ export default function DashboardClient({
                     </thead>
                     <tbody className="divide-y ">
                       {pageQueries.map(query => (
-                        <tr key={query.id} data-test={query.is_test} className="h-[39px] transition-colors ">
-                          <td className="whitespace-nowrap px-4 py-1 text-[12px] font-semibold">{query.is_test ? '—' : query.reference}</td>
+                        <tr key={query.id} className="h-[39px] transition-colors ">
+                          <td className="whitespace-nowrap px-4 py-1 text-[12px] font-semibold">{query.reference}</td>
                           <td className="max-w-[170px] truncate px-3 py-1 font-medium">{query.customer_name}</td>
                           <td className="max-w-[160px] truncate px-3 py-1">{query.destination}</td>
                           <td className="whitespace-nowrap px-3 py-1 text-[12px]">{dateLabel(query.travel_date)}</td>
@@ -566,7 +507,7 @@ export default function DashboardClient({
                             </td>
                           )}
                           <td className="px-3 py-1">
-                            {query.is_test ? <span className={styles.testLabel}>TEST</span> : (<select
+                            <select
                               aria-label={`Status for ${query.reference}`}
                               data-status={query.status}
                               value={query.status === 'Shared' ? 'Draft' : query.status}
@@ -575,7 +516,7 @@ export default function DashboardClient({
                               className={`h-[29px] w-full max-w-[126px] rounded-full border px-2 text-[12px] font-semibold outline-none  disabled:opacity-50 ${query.status === 'Shared' ? '  ' : query.status === 'Confirmed' ? '  ' : query.status === 'Dropped' ? '  ' : query.status === 'Cancelled' ? '  ' : '  '}`}
                             >
                               {query.status === 'Dropped' && <option value="Dropped" disabled>Dropped</option>}{STATUSES.map(status => <option key={status} value={status}>{status === 'Draft' ? 'In Follow-up' : status}</option>)}
-                            </select>)}
+                            </select>
                           </td>
                           <td className="whitespace-nowrap px-3 py-1 text-[12px] ">{activityLabel(query.updated_at)}</td>
                           <td className="px-4 py-1">

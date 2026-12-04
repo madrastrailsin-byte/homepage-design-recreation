@@ -20,6 +20,8 @@ export default function FinanceEntry({
   onClose: () => void
 }) {
   const collection = section === 'Collections'
+  const refund = section === 'Customer Refunds'
+  const customerTransaction = collection || refund
   const [bookingId, setBookingId] = useState('')
   const [party, setParty] = useState('')
   const [mode, setMode] = useState('Bank Transfer')
@@ -42,10 +44,10 @@ export default function FinanceEntry({
       return
     }
 
-    const bank = !collection ? OFFICIAL_BANK_ACCOUNT : account === 'Other Account'
+    const bank = !customerTransaction ? OFFICIAL_BANK_ACCOUNT : account === 'Other Account'
       ? value('otherAccount') : account
 
-    if (!bank || (mode !== 'Cash' && !value('reference'))) {
+    if (!bank || ((refund || mode !== 'Cash') && !value('reference'))) {
       setError('Enter the account and transaction reference.')
       return
     }
@@ -56,43 +58,28 @@ export default function FinanceEntry({
     try {
       const db = createSupabaseBrowserClient()
 
-      const { data: query, error: queryError } = await db
-        .from('team_queries')
-        .select('status,is_test')
-        .eq('id', bookingId)
-        .single()
-
-      if (queryError || !query ||
-          query.is_test || query.status !== 'Confirmed') {
-        throw new Error('Only confirmed, non-test bookings are eligible.')
-      }
-
       transactionId.current ??= crypto.randomUUID()
+      const { error: saveError } = await db.rpc('record_team_financial_transaction', {
+        p_id: transactionId.current,
+        p_kind: refund ? 'customer_refund' : collection ? 'collection' : 'vendor_payment',
+        p_body: {
+          query_id: bookingId,
+          date: value('date'),
+          amount: value('amount'),
+          mode,
+          account: bank,
+          party: party.trim(),
+          reference: value('reference'),
+          purpose: value('purpose'),
+          invoice: value('invoice'),
+        },
+      })
 
-      const common = {
-        id: transactionId.current,
-        query_id: bookingId,
-        payment_date: value('date'),
-        amount,
-        payment_mode: mode,
-        transaction_reference: value('reference') || null,
-        purpose: value('purpose') || null
+      if (saveError) {
+        if (saveError.code === '23505') throw new Error('This transaction is already recorded or the retry details have changed.')
+        if (saveError.code === '22023') throw new Error('Check the booking and transaction details.')
+        throw new Error('Unable to confirm the save.')
       }
-
-      const { error: saveError } = collection
-        ? await db.from('team_collections').insert({
-          ...common,
-          payer_name: party.trim(),
-          received_into: bank
-        })
-        : await db.from('team_payments').insert({
-          ...common,
-          vendor_name: party.trim(),
-          paid_from: OFFICIAL_BANK_ACCOUNT,
-          invoice_reference: value('invoice') || null
-        })
-
-      if (saveError) throw new Error(saveError.message)
 
       onSaved()
     } catch (e) {
@@ -107,14 +94,14 @@ export default function FinanceEntry({
 
   return (
     <form className="mt-finance-entry" onSubmit={submit}>
-      <h3>{collection ? 'Record Collection' : 'Record Vendor Payment'}</h3>
+      <h3>{refund ? 'Record Customer Refund' : collection ? 'Record Collection' : 'Record Vendor Payment'}</h3>
 
       <div className="mt-finance-fields">
         <label>Booking ID
           <select required value={bookingId}
             onChange={e => {
               setBookingId(e.target.value)
-              setParty(collection
+              setParty(customerTransaction
                 ? bookings.find(b => b.id === e.target.value)?.customer_name ?? ''
                 : '')
             }}>
@@ -127,7 +114,7 @@ export default function FinanceEntry({
           </select>
         </label>
 
-        <label>{collection ? 'Received From' : 'Vendor Name'}
+        <label>{refund ? 'Refund Recipient' : collection ? 'Received From' : 'Vendor Name'}
           <input required value={party}
             onChange={e => setParty(e.target.value)} />
         </label>
@@ -141,7 +128,7 @@ export default function FinanceEntry({
             min="0.01" step="0.01" />
         </label>
 
-        <label>Payment Mode
+        {!refund && <label>Payment Mode
           <select value={mode} onChange={e => {
             setMode(e.target.value)
             setAccount(e.target.value === 'Cash'
@@ -151,9 +138,9 @@ export default function FinanceEntry({
             <option>UPI</option>
             <option>Cash</option>
           </select>
-        </label>
+        </label>}
 
-        {collection ? <label>Received Into
+        {refund ? null : collection ? <label>Received Into
           <select value={account}
             onChange={e => setAccount(e.target.value)}>
             {mode === 'Cash' ? (
@@ -176,14 +163,14 @@ export default function FinanceEntry({
         )}
 
         <label>Transaction Reference
-          <input name="reference" required={mode !== 'Cash'} />
+          <input name="reference" required={refund || mode !== 'Cash'} />
         </label>
 
         <label>Purpose
           <input name="purpose" />
         </label>
 
-        {!collection && (
+        {!customerTransaction && (
           <label>Vendor Invoice Reference
             <input name="invoice" />
           </label>

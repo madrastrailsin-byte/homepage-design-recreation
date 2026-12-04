@@ -1,13 +1,37 @@
 overrides:
-  body-parser: 2.3.0
-  brace-expansion@5.0.6: 5.0.8
-  fast-uri: 3.1.4
+  body-parser: 2.4.0
+  brace-expansion@1: 1.1.21
+  brace-expansion@5: 5.0.12
+  baseline-browser-mapping@2: 2.11.0
+  fflate@0.6: 0.6.11
+  browserslist@4: 4.28.7
+  cross-spawn@7: 7.1.0
+  ip-address@10: 10.7.4
+  nanoid@3: 3.3.18
+  proxy-addr@2: 2.0.8
+  source-map-js@1: 1.2.2
+  undici@7: 7.30.1
+  fast-uri: 3.1.7
   hono: 4.12.27
-  js-yaml: 4.3.0
-  postcss: 8.5.23
-  sharp: 0.35.3
+  js-yaml: 4.3.2
+  postcss: 8.5.34
+  sharp: 0.35.6
 
 allowBuilds:
   msw: true
   sharp: false
   unrs-resolver: false
+
+minimumReleaseAgeExclude:
+  - '@next/env@16.5.0'
+  - '@next/eslint-plugin-next@16.5.0'
+  - '@next/swc-darwin-arm64@16.5.0'
+  - '@next/swc-darwin-x64@16.5.0'
+  - '@next/swc-linux-arm64-gnu@16.5.0'
+  - '@next/swc-linux-arm64-musl@16.5.0'
+  - '@next/swc-linux-x64-gnu@16.5.0'
+  - '@next/swc-linux-x64-musl@16.5.0'
+  - '@next/swc-win32-arm64-msvc@16.5.0'
+  - '@next/swc-win32-x64-msvc@16.5.0'
+  - eslint-config-next@16.5.0
+  - next@16.5.0

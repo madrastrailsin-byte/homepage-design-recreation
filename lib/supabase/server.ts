@@ -37,7 +37,9 @@ interface Database {
       }
     }
     Views: Record<string, never>
-    Functions: Record<string, never>
+    Functions: {
+      consume_team_request_limit: { Args: { p_scope: string; p_subject: string }; Returns: boolean }
+    }
     Enums: Record<string, never>
     CompositeTypes: Record<string, never>
   }

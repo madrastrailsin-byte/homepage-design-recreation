@@ -593,6 +593,7 @@ export default function ItineraryBuilder() {
   const current = useRef<Draft>({ ...EMPTY })
   const version = useRef(0)
   const savedVersion = useRef(0)
+  const quoteRevision = useRef<string | null>(null)
   const chain = useRef<Promise<void>>(Promise.resolve())
 
   useEffect(() => {
@@ -604,13 +605,14 @@ export default function ItineraryBuilder() {
     async function load() {
       const [q, v, shared] = await Promise.all([
         supabase.from('team_queries').select('customer_name,reference,destination,travel_date,owner_id').eq('id', id).maybeSingle(),
-        supabase.from('team_vendor_quotes').select('id,title,selected,options,travellers,itinerary').eq('id', quoteId).eq('query_id', id).maybeSingle(),
+        supabase.from('team_vendor_quotes').select('id,title,selected,options,travellers,itinerary,updated_at').eq('id', quoteId).eq('query_id', id).maybeSingle(),
         supabase.from('team_shared_itineraries').select('slug,quote_id,is_published').eq('query_id', id).maybeSingle(),
       ])
       if (cancelled) return
       if (q.error || v.error || !q.data || !v.data) {
         setSaveStatus(q.error?.message || v.error?.message || 'Quotation not found or access denied.')
       } else {
+        quoteRevision.current = v.data.updated_at
         const loadedQuote = v.data as Quote
         const initial = cleanDraft(loadedQuote.itinerary)
         if (!initial.title) initial.title = suggestedTitle(q.data.destination)
@@ -658,36 +660,13 @@ export default function ItineraryBuilder() {
     chain.current = chain.current.catch(() => {}).then(async () => {
       if (snapshotVersion <= savedVersion.current) return
       setSaveStatus('Saving…')
+      if (!quoteRevision.current) throw new Error('Reload the itinerary before saving.')
       const { data, error } = await supabase.from('team_vendor_quotes')
         .update({ itinerary: snapshot }).eq('id', quoteId).eq('query_id', id)
-        .select('id').maybeSingle()
-      if (error || !data) throw new Error(error?.message || 'Unable to save itinerary. Check your permissions.')
+        .eq('updated_at', quoteRevision.current).select('id,updated_at').maybeSingle()
+      if (error || !data) throw new Error('This itinerary changed elsewhere. Reload before saving again.')
+      quoteRevision.current = data.updated_at
       savedVersion.current = snapshotVersion
-      // When a published itinerary is edited, refresh its existing public URL.
-      // Never publish a partial, stale, unselected or internally priced draft.
-      try {
-        const { data: shared, error: sharedError } = await supabase
-          .from('team_shared_itineraries').select('quote_id,is_published')
-          .eq('query_id', id).maybeSingle()
-        if (sharedError) throw new Error(sharedError.message)
-        if (shared?.is_published && shared.quote_id === quoteId && query) {
-          const { data: live, error: liveError } = await supabase
-            .from('team_vendor_quotes').select('id,title,selected,options,travellers')
-            .eq('id', quoteId).eq('query_id', id).maybeSingle()
-          if (liveError || !live) throw new Error(liveError?.message || 'Quotation unavailable')
-          if (!live.selected) throw new Error('The published quotation is no longer selected')
-          const payload = buildPublicPayload(snapshot, query, live, await getAssignedConsultant())
-          const { data: updated, error: updateError } = await supabase
-            .from('team_shared_itineraries')
-            .update({ payload, updated_at: new Date().toISOString() })
-            .eq('query_id', id).eq('quote_id', quoteId).eq('is_published', true)
-            .select('slug').maybeSingle()
-          if (updateError || !updated) throw new Error(updateError?.message || 'Public update unavailable')
-        }
-      } catch (error) {
-        setSaveStatus(`Private draft saved; customer link not updated: ${error instanceof Error ? error.message : 'Please review the itinerary'}`)
-        return
-      }
       setSaveStatus(version.current === savedVersion.current ? 'Saved to Supabase' : 'Saving…')
     })
     return chain.current
@@ -864,15 +843,20 @@ export default function ItineraryBuilder() {
       if (!(await saveNow())) throw new Error('Save the draft before publishing.')
       // Re-read the selected quotation and its options before publishing.
       const { data: live, error: liveError } = await supabase
-        .from('team_vendor_quotes').select('id,title,selected,options,travellers')
+        .from('team_vendor_quotes').select('id,title,selected,options,travellers,itinerary,updated_at')
         .eq('id', quoteId).eq('query_id', id).maybeSingle()
       if (liveError || !live) throw new Error(liveError?.message || 'Quotation unavailable.')
       if (!live.selected) throw new Error('Select this vendor quotation in Vendor Quotations before publishing.')
-      const payload = buildPublicPayload(current.current, query, live, await getAssignedConsultant())
-      const { data: shared, error } = await supabase.from('team_shared_itineraries')
-        .upsert({ query_id: id, quote_id: quoteId, payload, is_published: true,
-          updated_at: new Date().toISOString() }, { onConflict: 'query_id' })
-        .select('slug,quote_id,is_published').single()
+      if (live.updated_at !== quoteRevision.current) throw new Error('This itinerary changed elsewhere. Reload before publishing.')
+      const persisted = cleanDraft(live.itinerary)
+      if (!persisted.title) persisted.title = suggestedTitle(query.destination)
+      if (!persisted.introduction) persisted.introduction = DEFAULT_INTRODUCTION
+      if (!persisted.heroImageUrl && SHARED_HERO_IMAGE_URL) persisted.heroImageUrl = SHARED_HERO_IMAGE_URL
+      const payload = buildPublicPayload(persisted, query, live, await getAssignedConsultant())
+      const { data: shared, error } = await supabase.rpc('publish_team_itinerary', {
+        p_query: id, p_quote: quoteId, p_revision: live.updated_at,
+        p_snapshot: payload, p_refresh_only: false,
+      }).single<{ slug: string; quote_id: string; is_published: boolean }>()
       if (error || !shared) throw new Error(error?.message || 'Unable to publish itinerary.')
       setPublication(shared)
       setShareUrl(`${window.location.origin}/itinerary/${shared.slug}`)
@@ -888,9 +872,8 @@ export default function ItineraryBuilder() {
     if (publishing || !publication?.is_published) return
     if (!window.confirm('Temporarily make this itinerary unavailable to customers? The same URL will be restored when republished.')) return
     setPublishing(true)
-    const { data, error } = await supabase.from('team_shared_itineraries')
-      .update({ is_published: false, updated_at: new Date().toISOString() })
-      .eq('query_id', id).select('slug,quote_id,is_published').maybeSingle()
+    const { data, error } = await supabase.rpc('unpublish_team_itinerary', { p_query: id })
+      .maybeSingle<{ slug: string; quote_id: string; is_published: boolean }>()
     setPublishing(false)
     if (error || !data) { setPublishMessage(error?.message || 'Unable to unpublish.'); return }
     setPublication(data)

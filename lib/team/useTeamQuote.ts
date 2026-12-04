@@ -24,6 +24,7 @@ export function useTeamQuote<T extends QuoteShape>(queryId: string, quoteId: str
   const queue = useRef<Promise<void>>(Promise.resolve())
   const version = useRef(0)
   const dirty = useRef(false)
+  const serverRevision = useRef<string | null>(null)
 
   const flush = useCallback(async (): Promise<boolean> => {
     if (timer.current) clearTimeout(timer.current)
@@ -32,6 +33,7 @@ export function useTeamQuote<T extends QuoteShape>(queryId: string, quoteId: str
     if (!snapshot) return false
     const currentVersion = version.current
     const operation = queue.current.then(async () => {
+      if (!serverRevision.current) throw new Error('Reload the quotation before saving.')
       if (!snapshot.vendorName.trim()) throw new Error('Enter the vendor name before saving.')
       const { data, error } = await supabase.from('team_vendor_quotes')
         .update({
@@ -39,13 +41,14 @@ export function useTeamQuote<T extends QuoteShape>(queryId: string, quoteId: str
           options: snapshot.options ?? [],
           fx_overrides: snapshot.referenceRates ?? {},
           travellers: snapshot.travellers ?? null,
-          updated_at: new Date().toISOString(),
         })
         .eq('id', quoteId)
         .eq('query_id', queryId)
-        .select('id')
+        .eq('updated_at', serverRevision.current)
+        .select('id,updated_at')
         .maybeSingle()
-      if (error || !data) throw new Error(error?.message || 'Quotation not found or access denied')
+      if (error || !data) throw new Error('This quotation changed elsewhere. Reload before saving again.')
+      serverRevision.current = data.updated_at
     })
     queue.current = operation.catch(() => {})
     try {
@@ -112,6 +115,7 @@ export function useTeamQuote<T extends QuoteShape>(queryId: string, quoteId: str
         referenceRates: data.fx_overrides ?? {},
         updatedAt: data.updated_at,
       } as T
+      serverRevision.current = data.updated_at
       latest.current = mapped
       setQuote(mapped)
       setLoaded(true)
@@ -157,7 +161,7 @@ export function useTeamQuote<T extends QuoteShape>(queryId: string, quoteId: str
     try {
       const { data: live, error: readError } = await supabase
         .from('team_vendor_quotes')
-        .select('options,itinerary')
+        .select('options,itinerary,updated_at')
         .eq('id', quoteId)
         .eq('query_id', queryId)
         .maybeSingle()
@@ -193,30 +197,30 @@ export function useTeamQuote<T extends QuoteShape>(queryId: string, quoteId: str
         ],
       }
 
-      const now = new Date().toISOString()
       const { data: saved, error: saveError } = await supabase
         .from('team_vendor_quotes')
         .update({
           options: combinedOptions,
           itinerary: nextItinerary,
-          updated_at: now,
         })
         .eq('id', quoteId)
         .eq('query_id', queryId)
-        .select('id')
+        .eq('updated_at', live.updated_at)
+        .select('id,updated_at')
         .maybeSingle()
 
       if (saveError || !saved) {
-        throw new Error(saveError?.message || 'Unable to save AI import.')
+        throw new Error('This quotation changed elsewhere. Reload before saving the import again.')
       }
 
       const next = {
         ...latest.current,
         options: combinedOptions,
-        updatedAt: now,
+        updatedAt: saved.updated_at,
       } as T
 
       latest.current = next
+      serverRevision.current = saved.updated_at
       setQuote(next)
       setMessage('AI options saved. Review flags retained for itinerary approval.')
       return true

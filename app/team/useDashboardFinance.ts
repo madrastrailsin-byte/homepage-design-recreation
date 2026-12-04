@@ -31,6 +31,17 @@ type Finance = {
   bookings: Booking[]
   collections: Collection[]
   payments: Payment[]
+  performance: {
+    month: string | null; booked_by: string | null; team: boolean; bookings: number;
+    actual_profit: number | null; sales: number | null; margin: number | null
+  }[]
+  collectionModes: Record<string, number>
+  allocations: { recipient: string; percentage: number; allocated: number | null; used: number; available: number | null }[]
+  summary: {
+    customerPayable: number | null; vendorPayable: number | null
+    customerOutstanding: number | null; vendorOutstanding: number | null
+    received: number; paid: number
+  }
 }
 
 export const inr = (n: number) =>
@@ -53,27 +64,10 @@ export function useDashboardFinance(
 
     async function load() {
       try {
-        const [b, c, p] = await Promise.all([
-          supabase.from('team_booking_finance').select(
-            'query_id,booking_date,booked_by,is_personal,sales_before_tax,customer_payable,vendor_payable,actual_profit'
-          ),
-          supabase.from('team_collections').select(
-            'query_id,amount,payment_mode,gst_collected,tcs_collected'
-          ),
-          supabase.from('team_payments').select(
-            'query_id,amount'
-          )
-        ])
-
-        const error = b.error || c.error || p.error
-        if (error) throw new Error(error.message)
-
+        const { data, error } = await supabase.rpc('get_team_finance_workspace')
+        if (error || !data) throw new Error('Unable to load finances')
         if (active) {
-          setFinance({
-            bookings: b.data as Booking[],
-            collections: c.data as Collection[],
-            payments: p.data as Payment[]
-          })
+          setFinance(data as Finance)
           setFinanceError('')
         }
       } catch (error) {

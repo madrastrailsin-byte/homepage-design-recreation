@@ -5,6 +5,7 @@ import {
   isBudgetId,
   isExperienceId,
 } from '@/lib/enquiry-options'
+import { publicRequestAllowed } from '@/lib/team/serverRequestLimits'
 import { getSupabaseAdmin } from '@/lib/supabase/server'
 
 export const runtime = 'nodejs'
@@ -302,9 +303,28 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'The enquiry is too large.' }, { status: 413 })
   }
 
+  if (!await publicRequestAllowed('enquiry', request.headers)) {
+    return NextResponse.json({ error: 'Please try again later.' }, { status: 429 })
+  }
+
   let body: unknown
   try {
-    body = await request.json()
+    const reader = request.body?.getReader()
+    if (!reader) throw new Error('Missing body')
+    const decoder = new TextDecoder()
+    let data = ''
+    let bytes = 0
+    for (;;) {
+      const chunk = await reader.read()
+      if (chunk.done) break
+      bytes += chunk.value.byteLength
+      if (bytes > MAX_BODY_BYTES) {
+        await reader.cancel()
+        return NextResponse.json({ error: 'The enquiry is too large.' }, { status: 413 })
+      }
+      data += decoder.decode(chunk.value, { stream: true })
+    }
+    body = JSON.parse(data + decoder.decode())
   } catch {
     return NextResponse.json({ error: 'Invalid request.' }, { status: 400 })
   }
@@ -341,12 +361,11 @@ export async function POST(request: Request) {
 }
 
   if (insertError) {
-  console.error('SUPABASE INSERT ERROR:', insertError)
+    console.error('Enquiry insert failed', { code: insertError.code })
 
   return NextResponse.json(
     {
       error: 'We could not save your enquiry.',
-      details: insertError,
     },
     { status: 503 }
   )

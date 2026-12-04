@@ -1,6 +1,7 @@
 import { cache } from 'react'
 import { createSupabaseSessionClient } from '../../../lib/supabase/session'
-import { isPublicItineraryPayload, type PublicItineraryPayload } from '../../../lib/team/publicItinerary'
+import type { PublicItineraryPayload } from '../../../lib/team/publicItinerary'
+import { publicItinerarySchema } from '../../../lib/team/publicItineraryValidation'
 
 type Lookup =
   | { status: 'published'; itinerary: PublicItineraryPayload }
@@ -14,8 +15,9 @@ export const lookup = cache(async (slug: string): Promise<Lookup> => {
   if (error || !data || typeof data !== 'object') return null
   const result = data as { status?: unknown; payload?: unknown }
   if (result.status === 'unavailable') return { status: 'unavailable' }
-  if (result.status !== 'published' || !isPublicItineraryPayload(result.payload)) return null
-  return { status: 'published', itinerary: result.payload }
+  if (result.status !== 'published') return null
+  const payload = publicItinerarySchema.safeParse(result.payload)
+  return payload.success ? { status: 'published', itinerary: payload.data } : null
 })
 
 export function isUploadedItineraryCover(cover: string): boolean {

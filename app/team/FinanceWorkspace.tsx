@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { createSupabaseBrowserClient } from '../../lib/supabase/browser'
 import { inr } from './useDashboardFinance'
 import FinanceEntry from './FinanceEntry'
+import ProfitDistributions, { type Allocation, type FinancialEntry } from './ProfitDistributions'
 import styles from './DashboardGlass.module.css'
 
 type Row = Record<string, any>
@@ -14,12 +15,14 @@ export default function FinanceWorkspace({ section }: { section: string }) {
     collections: Row[]
     payments: Row[]
     queries: Row[]
+    allocations: Allocation[]
+    entries: FinancialEntry[]
   } | null>(null)
 
   const [search, setSearch] = useState('')
   const [month, setMonth] = useState('')
   const [error, setError] = useState('')
-  const [showEntry, setShowEntry] = useState(false)
+  const [entrySection, setEntrySection] = useState<string | null>(null)
   const [reload, setReload] = useState(0)
   const [savedMessage, setSavedMessage] = useState('')
 
@@ -28,33 +31,18 @@ export default function FinanceWorkspace({ section }: { section: string }) {
     let active = true
 
     async function load() {
-      const [b,c,p,q] = await Promise.all([
-        db.from('team_booking_finance').select('*'),
-        db.from('team_collections').select('*').order('payment_date'),
-        db.from('team_payments').select('*').order('payment_date'),
-        db.from('team_queries').select(
-          'id,reference,customer_name,status,is_test'
-        ).eq('is_test',false)
-      ])
-
+      const result = await db.rpc('get_team_finance_workspace')
       if (!active) return
-
-      const problem = b.error || c.error || p.error || q.error
-      if (problem) {
-        setError(problem.message)
+      if (result.error || !result.data) {
+        setError('Unable to load financial records.')
         return
       }
+      setData(result.data)
 
-      setData({
-        bookings: b.data ?? [],
-        collections: c.data ?? [],
-        payments: p.data ?? [],
-        queries: q.data ?? []
-      })
     }
 
-    void load().catch(e => {
-      if (active) setError(String(e))
+    void load().catch(() => {
+      if (active) setError('Unable to load financial records.')
     })
 
     return () => { active = false }
@@ -99,14 +87,9 @@ export default function FinanceWorkspace({ section }: { section: string }) {
     ]
 
     rows = bookings.filter(b => period(b.booking_date)).map(b => {
-      const received = sum(
-        collections.filter(c => c.query_id === b.query_id),'amount'
-      )
+      const received = Number(b.received)
 
-      const balance = b.customer_payable == null
-        ? null : Math.round(
-          (Number(b.customer_payable) - received) * 100
-        ) / 100
+      const balance = b.customer_balance == null ? null : Number(b.customer_balance)
 
       return [
         ref(b.query_id),client(b.query_id),
@@ -134,12 +117,12 @@ export default function FinanceWorkspace({ section }: { section: string }) {
 
   if (section === 'Payments') {
     headers = [
-      'Date','Booking ID','Vendor','Purpose',
+      'Date','Payment Reference','Booking ID','Vendor','Purpose',
       'Amount','Mode','Paid From','Transaction Ref.'
     ]
 
     rows = payments.filter(p => period(p.payment_date)).map(p => [
-      date(p.payment_date),ref(p.query_id),p.vendor_name,
+      date(p.payment_date),p.payment_reference ?? '—',ref(p.query_id),p.vendor_name,
       p.purpose ?? '—',money(p.amount),p.payment_mode,
       p.paid_from ?? 'Unverified',
       p.transaction_reference ?? '—'
@@ -183,13 +166,9 @@ export default function FinanceWorkspace({ section }: { section: string }) {
       queryMap.get(b.query_id)?.status === 'Confirmed'
     ).map(b => {
       const profit = b.actual_profit
-      const share = (rate: number) =>
-        profit == null || Number(profit) < 0
-          ? 'Pending' : money(Number(profit) * rate)
-
       return [
         ref(b.query_id),client(b.query_id),money(profit),
-        share(.4),share(.2),share(.2),share(.2)
+        money(b.corpus_allocation),money(b.individual_allocation),money(b.individual_allocation),money(b.individual_allocation)
       ]
     })
   }
@@ -214,10 +193,13 @@ export default function FinanceWorkspace({ section }: { section: string }) {
         {['Collections', 'Payments'].includes(section) && (
           <button type="button" onClick={() => {
             setSavedMessage('')
-            setShowEntry(true)
+            setEntrySection(section)
           }}>
             + {section === 'Collections' ? 'Add Collection' : 'Add Payment'}
           </button>
+        )}
+        {section === 'Collections' && (
+          <button type="button" onClick={() => setEntrySection('Customer Refunds')}>+ Record Refund</button>
         )}
         <input placeholder="Search records"
           aria-label="Search records"
@@ -232,21 +214,29 @@ export default function FinanceWorkspace({ section }: { section: string }) {
         </button>
       </div>
 
+      {section === 'Profit Sharing' && (
+        <ProfitDistributions allocations={data.allocations} entries={data.entries} onSaved={() => {
+          setSavedMessage('Transaction recorded.')
+          setReload(value => value + 1)
+        }} />
+      )}
+
       {savedMessage && <p role="status" className="mt-finance-message">{savedMessage}</p>}
 
-      {showEntry && (
+      {entrySection && (
         <FinanceEntry
-          section={section}
+          key={entrySection}
+          section={entrySection}
           bookings={data.queries.filter(q =>
-            ids.has(q.id) && q.status === 'Confirmed' && !q.is_test
+            ids.has(q.id) && !q.is_test && (q.status === 'Confirmed' || (entrySection === 'Customer Refunds' && q.status === 'Cancelled'))
           ).map(q => ({
             id: q.id,
             reference: q.reference,
             customer_name: q.customer_name
           }))}
-          onClose={() => setShowEntry(false)}
+          onClose={() => setEntrySection(null)}
           onSaved={() => {
-            setShowEntry(false)
+            setEntrySection(null)
             setSearch('')
             setMonth('')
             setSavedMessage('Transaction saved to Supabase.')
@@ -255,7 +245,7 @@ export default function FinanceWorkspace({ section }: { section: string }) {
         />
       )}
 
-      <div className={styles.financeTableWrap}>
+      <div className={styles.financeTableWrap} role="region" aria-label={`${section} records`} tabIndex={0}>
         <table className={styles.financeTable}>
           <thead>
             <tr>{headers.map(h => <th key={h}>{h}</th>)}</tr>
@@ -285,6 +275,20 @@ export default function FinanceWorkspace({ section }: { section: string }) {
           </tbody>
         </table>
       </div>
+      {section === 'Collections' && data.entries.some(entry => entry.kind === 'customer_refund') && (
+        <details>
+          <summary>Customer refund history</summary>
+          <div className={styles.financeTableWrap} role="region" aria-label="Customer refunds" tabIndex={0}>
+            <table className={styles.financeTable}>
+              <thead><tr><th>Reference</th><th>Date</th><th>Recipient</th><th>Transaction ref.</th><th>Amount</th><th>Status</th></tr></thead>
+              <tbody>{data.entries.filter(entry => entry.kind === 'customer_refund').map(entry => <tr key={entry.id}>
+                <th scope="row">{entry.reference}</th><td>{date(entry.transaction_date)}</td><td>{entry.counterparty}</td>
+                <td>{entry.transaction_reference}</td><td>{inr(entry.amount)}</td><td>{entry.reversed ? 'Reversed' : 'Recorded'}</td>
+              </tr>)}</tbody>
+            </table>
+          </div>
+        </details>
+      )}
     </section>
   )
 }

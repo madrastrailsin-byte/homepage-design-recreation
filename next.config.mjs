@@ -16,7 +16,14 @@ const nextConfig = {
   },
   outputFileTracingRoot: __dirname,
   async headers() {
+    const routeSecurityHeaders = [
+      { key: 'Content-Security-Policy', value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" },
+      { key: 'X-Frame-Options', value: 'DENY' },
+      { key: 'X-Content-Type-Options', value: 'nosniff' },
+      { key: 'Referrer-Policy', value: 'no-referrer' },
+    ]
     return [
+      ...['/team/:path*', '/itinerary/:path*', '/api/:path*'].map(source => ({ source, headers: routeSecurityHeaders })),
       {
         source: '/videos/services/hero.058e56fde19b.mp4',
         headers: [

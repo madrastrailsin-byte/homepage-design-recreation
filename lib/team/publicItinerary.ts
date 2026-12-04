@@ -30,6 +30,7 @@ export type PublicItineraryPayload = {
   customerName: string; reference: string; destination: string; travelDate: string
   days: PublicDay[]; inclusions: string[]; exclusions: string[]
   importantNotes: string; changesMade: string; validityDate: string
+  revision?: { prices: Array<{ name: string; previous: number; revised: number }>; sections: string[] }
   options: PublicOption[]
   consultant?: { name: string; phone: string }
 }

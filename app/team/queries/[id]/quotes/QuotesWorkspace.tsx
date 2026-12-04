@@ -80,15 +80,9 @@ export default function QuotesWorkspace() {
   async function preferQuotation(nextId: string): Promise<boolean> {
     if (busy) return false
     setBusy(true)
-    const previous = quotes.find(q => q.selected)
     try {
-      const cleared = await supabase.from('team_vendor_quotes').update({ selected: false }).eq('query_id', id).eq('selected', true)
-      if (cleared.error) throw cleared.error
-      const selected = await supabase.from('team_vendor_quotes').update({ selected: true }).eq('query_id', id).eq('id', nextId).select('id').single()
-      if (selected.error) {
-        if (previous) await supabase.from('team_vendor_quotes').update({ selected: true }).eq('query_id', id).eq('id', previous.id)
-        throw selected.error
-      }
+      const { error } = await supabase.rpc('select_team_preferred_quote', { p_query: id, p_quote: nextId })
+      if (error) throw new Error('Unable to change the preferred quotation.')
       setQuotes(current => current.map(q => ({ ...q, selected: q.id === nextId })))
       return true
     } catch (error) {

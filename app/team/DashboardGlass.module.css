@@ -1104,3 +1104,22 @@
 .dashboardHome .overview::before {
   font-weight: 600 !important;
 }
+
+.mobileNavigation { display: none; }
+
+@media (max-width: 800px) {
+  .mobileNavigation {
+    display: block;
+    padding: 12px 20px 0;
+  }
+
+  .mobileNavigation select {
+    width: 100%;
+    min-height: 40px;
+    padding-inline: 12px;
+    border: 1px solid rgba(30, 34, 31, .18);
+    border-radius: 12px;
+    background: transparent;
+    color: inherit;
+  }
+}

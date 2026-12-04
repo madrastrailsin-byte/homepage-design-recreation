@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import { ArrowRight, Eye, EyeOff, LockKeyhole, UserRound } from 'lucide-react'
 import styles from './login.module.css'
-import { createSupabaseBrowserClient } from '../../../lib/supabase/browser'
 
 export default function TeamLoginPage() {
   const router = useRouter()
@@ -21,24 +20,15 @@ export default function TeamLoginPage() {
     setError('')
 
     try {
-      const accounts: Record<string, string> = {
-        admin: 'admin@team.madrastrails.in',
-        sree: 'sree@team.madrastrails.in',
-        subi: 'subi@team.madrastrails.in',
-      }
-      const email = accounts[username.trim().toLowerCase()]
-      if (!email) {
-        setError('Invalid username or password.')
-        return
-      }
-      const supabase = createSupabaseBrowserClient()
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
+      const response = await fetch('/api/team/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
       })
-
-      if (error) {
-        setError('Invalid username or password.')
+      if (!response.ok) {
+        setError(response.status === 429
+          ? 'Too many attempts. Please try again later.'
+          : 'Invalid username or password.')
         return
       }
 

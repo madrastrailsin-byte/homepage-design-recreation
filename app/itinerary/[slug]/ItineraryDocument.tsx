@@ -268,21 +268,39 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
                 const rounding = cents(finalInr - beforeTax - cents(gst ?? 0) - cents(tcs ?? 0))
                 const packageLineOrder = (label: string) =>
                   label === 'Land package' ? 0 : label === 'Visa' ? 2 : label === 'Travel insurance' ? 3 : 1
+                // Older published quotes stored the land allocation before itemised components were introduced.
+                const legacyLand = prices.packageLines === undefined && discount === 0
+                const landUnit = (person: typeof people[number]) =>
+                  legacyLand ? person.landBeforeTax : person.originalLandPerPerson
+                const landLine = priceLines.find(line => line.label === 'Land package')
+                const allocations = people.reduce((sum, person) =>
+                  sum + (landUnit(person) ?? 0) * person.count, 0)
+                const landTotal = legacyLand ? land : hasBreakdown ? landLine?.amount : undefined
+                const landRows = landTotal !== undefined && people.length > 0
+                  && people.every(person => valid(landUnit(person))) && Math.abs(allocations - landTotal) < 0.015
+                  ? people.map(person => {
+                    const unit = landUnit(person)!
+                    return {
+                      label: `${money(unit)} per person × ${person.count} ${travellerLabel(person.label, person.count)}`,
+                      amount: unit * person.count,
+                    }
+                  }) : []
                 const summaryRows: Array<{
                   label: string; amount: number; kind?: 'subtotal' | 'tax'
                 }> = [
+                  ...(legacyLand && land !== undefined ? [...landRows, { label: 'Total land package cost', amount: land }] : []),
                   ...(hasBreakdown ? [...priceLines]
                     .sort((a, b) => packageLineOrder(a.label) - packageLineOrder(b.label))
-                    .map(line => ({
-                      ...line,
-                      label: line.label === 'Land package' ? 'Land Package Cost' : line.label,
-                    })) : []),
+                    .flatMap(line => line !== landLine ? [line] : [
+                      ...landRows,
+                      { label: 'Total land package cost', amount: line.amount },
+                    ]) : []),
                   ...(discount > 0 ? [
                     { label: 'Total package cost before discount', amount: originalPackage, kind: 'subtotal' as const },
                     { label: discountLabel, amount: -discount },
                   ] : []),
                   ...(flightCost > 0 ? [
-                    { label: discount > 0 ? 'Discounted package cost' : 'Package cost', amount: land ?? 0, kind: 'subtotal' as const },
+                    ...(!legacyLand ? [{ label: discount > 0 ? 'Discounted package cost' : 'Package cost', amount: land ?? 0, kind: 'subtotal' as const }] : []),
                     { label: 'Flights', amount: flightCost },
                   ] : []),
                   { label: 'Total cost before taxes', amount: beforeTax, kind: 'subtotal' },
@@ -293,14 +311,10 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
 
                 return <article key={index} className={styles.costCard}>
                   {p.options.length > 1 && <div className={styles.costOptionTitle}><span>STAY SELECTION {String(index + 1).padStart(2, '0')}</span><h3 className="font-serif">{optionHeading}</h3></div>}
-                  <div className={`${styles.priceIntro} ${styles.desktopPricing}`}>
-                    <div><span className={styles.priceIntroLabel}>PREPARED FOR</span><p>{people.map(person => `${person.count} ${travellerLabel(person.label, person.count)}`).join(' · ')}</p></div>
-                    <div><span className={styles.priceIntroLabel}>CURRENCY</span><p>Indian Rupees (INR)</p></div>
-                  </div>
                   <div className={`${styles.costTableWrap} ${styles.desktopPricing}`}>
                     <table className={styles.costTable}>
                       <colgroup><col className={styles.costColName} /><col className={styles.costColGuests} /><col className={styles.costColPerson} /><col className={styles.costColAmount} /></colgroup>
-                      <thead><tr><th scope="col" colSpan={3}>Package details</th><th scope="col">Amount (INR)</th></tr></thead>
+                      <thead><tr><th scope="col" colSpan={3}>Package details</th><th scope="col">Amount</th></tr></thead>
                       <tbody>
                         {detailed ? summaryRows.map(({ label, amount, kind }, row) => (
                           <tr key={row} className={kind === 'subtotal' ? styles.subtotalRow : kind === 'tax' ? styles.taxRow : undefined}>
@@ -339,8 +353,7 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
                       ))}
                     </dl>
                   </div>
-                  <p className={styles.priceNote}>All prices are quoted in INR.
-                    <span style={{ display: 'block' }}>Airfare, exchange rates and statutory taxes are subject to change until confirmation.</span></p>
+                  <p className={styles.priceNote}>Airfare, exchange rates and statutory taxes are subject to change until confirmation.</p>
                 </article>
               })}
             </div>
@@ -366,7 +379,22 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
             <p className={`${styles.notes} ${styles.printNotes}`}>{p.importantNotes}</p>
           </section>}
 
-          {/* Revisions must be explicitly marked in the sanitized public payload before Changes Made is shown. */}
+          {p.revision && (p.revision.prices.length || p.revision.sections.length || p.changesMade) ? (
+            <section className={`${styles.section} ${styles.termsSection}`}>
+              <div className={styles.sectionTitle}><div><h2 className="font-serif">Changes Made</h2></div><span className={styles.sectionRule} /></div>
+              {(p.revision.prices.length > 0 || p.revision.sections.length > 0) && <ul className={styles.bulletList}>
+                {p.revision.prices.map(({ name, previous, revised }, index) => (
+                  <li key={index}>
+                    {name && <strong>{name} · </strong>}Final package price changed from {formatInr(previous)} to {formatInr(revised)}
+                    {' '}({formatInr(Math.abs(revised - previous))} {revised > previous ? 'increase' : 'decrease'}).
+                  </li>
+                ))}
+                {p.revision.sections.map(section => <li key={section}>{section}</li>)}
+              </ul>}
+              {p.changesMade && <p className={styles.notes}>{p.changesMade}</p>}
+            </section>
+          ) : null}
+
           <footer className={styles.footer}>
             <div><p className={styles.footerLabel}>QUOTATION VALIDITY</p><p>{p.validityDate ? `${expired ? 'Originally valid until' : 'Prices valid until'} ${dateLabel(p.validityDate)}` : 'Validity date to be confirmed'}</p></div>
             <div className={styles.footerBrand}>
