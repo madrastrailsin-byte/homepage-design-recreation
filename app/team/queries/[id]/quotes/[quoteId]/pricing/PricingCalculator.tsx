@@ -33,6 +33,9 @@ type Hotel = { id: string; city: string; name: string; stars: string; nights: nu
 
 type PricingSettings = {
   markupPct: string
+  visaMarkupApplies?: boolean
+  insuranceMarkupApplies?: boolean
+  flightMarkupApplies?: boolean
   discountInr?: number
   gstPct: string // Land-package GST rate; preserves the existing saved value.
   tcsPct: string
@@ -199,7 +202,14 @@ function calculate(option: PackageOption, travellers: Travellers | undefined, ra
   const markupPct = parsePercent(settings.markupPct)
   const validPercentages = markupPct !== null
   // Fixed demo policy: GST 5% and TCS 2% on land, with switches for other non-flight services.
-  // Flights are handled outside this calculator's tax and markup calculations.
+  // Missing selections retain the calculation used by existing quotations.
+  const markupApplies: Record<CostCategory, boolean> = {
+    land: true,
+    visa: settings.visaMarkupApplies !== false,
+    insurance: settings.insuranceMarkupApplies !== false,
+    flight: settings.flightMarkupApplies === true,
+    additional: true,
+  }
   const taxIncluded: Record<CostCategory, boolean> = {
     land: true,
     visa: settings.visaTaxesIncluded === true,
@@ -208,13 +218,14 @@ function calculate(option: PackageOption, travellers: Travellers | undefined, ra
     additional: settings.additionalTaxesIncluded !== false,
   }
   let incompleteRows = 0
-  let markup = 0
+  let packageMarkup = 0
+  let flightMarkup = 0
   let gst = 0
   let tcs = 0
   let flightGst = 0
   let flightTcs = 0
 
-  const rows: Array<{ category: CostCategory; basis: ActiveBasis; value: number; description: string }> = []
+  const rows: Array<{ category: CostCategory; basis: ActiveBasis; value: number; description: string; markup: number }> = []
   for (const cost of option.costs || []) {
     const value = costInr(cost, travellers, rates)
     const basis = cost.pricingBasis ?? 'group'
@@ -224,11 +235,13 @@ function calculate(option: PackageOption, travellers: Travellers | undefined, ra
       continue
     }
     byCategory[cost.category] += value
-    rows.push({ category: cost.category, basis: basis as ActiveBasis, value, description: cost.description })
-    if (cost.category !== 'flight') markup += value * (markupPct ?? 0) / 100
+    const rowMarkup = markupApplies[cost.category] ? value * (markupPct ?? 0) / 100 : 0
+    rows.push({ category: cost.category, basis: basis as ActiveBasis, value, description: cost.description, markup: rowMarkup })
+    if (cost.category === 'flight') flightMarkup += rowMarkup
+    else packageMarkup += rowMarkup
   }
   const eligibleSupplier = byCategory.land + byCategory.visa + byCategory.insurance + byCategory.additional
-  const originalSellingPrice = eligibleSupplier + markup
+  const originalSellingPrice = eligibleSupplier + packageMarkup
   const savedDiscount = settings.discountInr ?? 0
   const discountPaise = Math.round(savedDiscount * 100)
   const discountValid = typeof savedDiscount === 'number' && savedDiscount >= 0
@@ -242,9 +255,8 @@ function calculate(option: PackageOption, travellers: Travellers | undefined, ra
   const landByBasis: Record<ActiveBasis, number> = { group: 0, adult: 0, childWithBed: 0, childWithoutBed: 0 }
   const originalComponents = { land: 0, visa: 0, insurance: 0 }
   const additionalServices: PackagePriceLine[] = []
-  for (const { category, basis, value, description } of rows) {
+  for (const { category, basis, value, description, markup: rowMarkup } of rows) {
     const isFlight = category === 'flight'
-    const rowMarkup = isFlight ? 0 : value * (markupPct ?? 0) / 100
     const beforeDiscount = value + rowMarkup
     if (category === 'land') landByBasis[basis] += beforeDiscount
     if (category === 'additional') {
@@ -253,12 +265,12 @@ function calculate(option: PackageOption, travellers: Travellers | undefined, ra
       originalComponents[category] += beforeDiscount
     }
     const rowBase = isFlight ? 0 : beforeDiscount * (1 - reduction)
-    const rowFlights = isFlight ? value : 0
+    const rowFlights = isFlight ? beforeDiscount : 0
     const rowGst = isFlight
-      ? (settings.gstFlightsApplies ? value * 0.05 : 0)
+      ? (settings.gstFlightsApplies ? rowFlights * 0.05 : 0)
       : (taxIncluded[category] ? rowBase * 0.05 : 0)
     const rowTcs = isFlight
-      ? (settings.tcsFlightsApplies ? (value + rowGst) * 0.02 : 0)
+      ? (settings.tcsFlightsApplies ? (rowFlights + rowGst) * 0.02 : 0)
       : (taxIncluded[category] ? (rowBase + rowGst) * 0.02 : 0)
     const allocation = byBasis[basis]
     allocation.base += rowBase
@@ -291,9 +303,11 @@ function calculate(option: PackageOption, travellers: Travellers | undefined, ra
   }
   const supplierTotal = eligibleSupplier + byCategory.flight
   const sellingSubtotal = originalSellingPrice - discount
-  const actualProfit = markup - discount
-  const actualMarkup = eligibleSupplier > 0 ? actualProfit / eligibleSupplier * 100 : null
-  const totalWithFlights = sellingSubtotal + byCategory.flight
+  const flightsSellingPrice = byCategory.flight + flightMarkup
+  const actualProfit = packageMarkup + flightMarkup - discount
+  const markupCost = markupApplies.flight ? supplierTotal : eligibleSupplier
+  const actualMarkup = markupCost > 0 ? actualProfit / markupCost * 100 : null
+  const totalWithFlights = sellingSubtotal + flightsSellingPrice
   const total = totalWithFlights + gst + tcs
   const adults = Math.max(0, Math.floor(travellers?.adults ?? 0))
   const children = Math.max(0, Math.floor(travellers?.children ?? 0))
@@ -372,7 +386,7 @@ function calculate(option: PackageOption, travellers: Travellers | undefined, ra
   const ready = (option.costs || []).length > 0 && incompleteRows === 0 && validPercentages && discountValid
   return {
     byCategory, settings, incompleteRows, validPercentages, ready,
-    eligibleSupplier, supplierTotal, markup, originalSellingPrice, discount, discountValid, actualProfit, actualMarkup, sellingSubtotal, totalWithFlights,
+    eligibleSupplier, supplierTotal, packageMarkup, flightsSellingPrice, originalSellingPrice, discount, discountValid, actualProfit, actualMarkup, sellingSubtotal, totalWithFlights,
     gst, tcs, flightGst, flightTcs, total, count, counts, children, childSplitValid, categoryCountsValid,
     packageLines, landByBasis, suggestedBase, perPersonPrices, allocatedTotals, expectedTotals, difference, reconciled,
   }
@@ -487,7 +501,7 @@ export default function PricingCalculator() {
         landBeforeTax: result.sellingSubtotal,
         packageLines: result.packageLines.filter(line => line.amount > 0),
         ...(result.discount > 0 ? { discountInr: result.discount } : {}),
-        flightsBeforeTax: result.byCategory.flight,
+        flightsBeforeTax: result.flightsSellingPrice,
         totalWithFlights: result.expectedTotals.allIncluded,
         totalWithoutFlights: result.expectedTotals.withTaxes,
         // Customer-visible tax components from the existing calculator; no
@@ -580,6 +594,14 @@ export default function PricingCalculator() {
                   <p role="alert" className={styles.pricingAlert}>This discount makes the package loss-making.</p>}
               <div className={styles.pricingInputs}>
                 <PercentField label="MT Markup" value={settings.markupPct} onChange={markupPct => updatePricing(option.id, { markupPct })} />
+                <fieldset>
+                  <legend className={styles.pricingInputLabel}>Apply Markup</legend>
+                  <div className={styles.taxChoices}>
+                    <TaxCheckbox label="Visa" checked={settings.visaMarkupApplies !== false} onChange={visaMarkupApplies => updatePricing(option.id, { visaMarkupApplies })} />
+                    <TaxCheckbox label="Travel Insurance" checked={settings.insuranceMarkupApplies !== false} onChange={insuranceMarkupApplies => updatePricing(option.id, { insuranceMarkupApplies })} />
+                    <TaxCheckbox label="Flights" checked={settings.flightMarkupApplies === true} onChange={flightMarkupApplies => updatePricing(option.id, { flightMarkupApplies })} />
+                  </div>
+                </fieldset>
                 <label className="block text-sm">
                   Discount Amount (INR)
                   <input type="text" inputMode="decimal"
@@ -634,7 +656,7 @@ export default function PricingCalculator() {
                       <tfoot><tr><th scope="row">Total supplier cost</th><td>{supplierReady ? money(result.supplierTotal) : 'Pending'}</td></tr></tfoot>
                     </table>
                   </div>
-                  <p className={styles.pricingNote}>Supplier cost includes flights. Markup applies to non-flight services.</p>
+                  <p className={styles.pricingNote}>Supplier cost includes flights. Land package markup is always applied.</p>
                 </div>
                 <div className={styles.moneyPanel}>
                   <h3>Cost → selling price</h3>
@@ -643,12 +665,12 @@ export default function PricingCalculator() {
                       <thead><tr><th scope="col">Calculation</th><th scope="col">Amount ₹</th></tr></thead>
                       <tbody>
                         <tr><th scope="row">Non-flight supplier cost</th><td>{amount(result.eligibleSupplier)}</td></tr>
-                        <tr><th scope="row">+ MT markup ({settings.markupPct || '0'}%)</th><td>{amount(result.markup)}</td></tr>
+                        <tr><th scope="row">+ Package markup ({settings.markupPct || '0'}%)</th><td>{amount(result.packageMarkup)}</td></tr>
                         <tr className={styles.ledgerSubtotal}><th scope="row">Original package price</th><td>{amount(result.originalSellingPrice)}</td></tr>
                         {result.discount > 0 && <tr><th scope="row">Discount ({(result.discount / result.originalSellingPrice * 100).toFixed(2)}%)</th><td>−{amount(result.discount)}</td></tr>}
                         <tr><th scope="row">Actual profit{result.actualMarkup !== null && ` · ${result.actualMarkup.toFixed(2)}% markup`}</th><td>{amount(result.actualProfit)}</td></tr>
                         <tr className={styles.ledgerSubtotal}><th scope="row">Revised package price</th><td>{amount(result.sellingSubtotal)}</td></tr>
-                        <tr><th scope="row">+ Flights</th><td>{amount(result.byCategory.flight)}</td></tr>
+                        <tr><th scope="row">+ Flights</th><td>{amount(result.flightsSellingPrice)}</td></tr>
                         <tr className={styles.ledgerSubtotal}><th scope="row">Before taxes · with flights</th><td>{amount(result.totalWithFlights)}</td></tr>
                         <tr><th scope="row">+ GST (5%)</th><td>{amount(result.gst)}</td></tr>
                         <tr><th scope="row">+ TCS (2%)</th><td>{amount(result.tcs)}</td></tr>
