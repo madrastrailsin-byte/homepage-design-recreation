@@ -4,10 +4,27 @@ import {
   CalendarX as BookingCancellation,
 } from 'lucide-react'
 
+import { Inter } from 'next/font/google'
+
 import PdfFilename from './PdfFilename'
 import { formatInr } from '../../../lib/team/itineraryPricing'
 import { itineraryDate, type PublicItineraryPayload } from '../../../lib/team/publicItinerary'
 import styles from './itinerary-print.module.css'
+
+const itineraryNumbers = Inter({
+  subsets: ['latin', 'latin-ext'],
+  weight: '600',
+  variable: '--font-itinerary-numbers',
+  display: 'swap',
+})
+
+const intermediateInr = new Intl.NumberFormat('en-IN', {
+  style: 'currency', currency: 'INR',
+  minimumFractionDigits: 2, maximumFractionDigits: 2,
+})
+const savingsPercent = new Intl.NumberFormat('en-IN', {
+  style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2,
+})
 
 function dateLabel(value: string): string {
   if (!value) return 'To be confirmed'
@@ -97,7 +114,7 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
   const demo = isDemo(p)
 
   return (
-    <main className={styles.canvas}>
+    <main className={`${styles.canvas} ${itineraryNumbers.variable}`}>
       <PdfFilename name={[
         'MadrasTrails',
         p.destination,
@@ -250,24 +267,19 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
                   && Math.abs((land ?? 0) + (airfare ?? 0) + (gst ?? 0) + (tcs ?? 0) - prices.totalWithFlights) < 0.05
                   && Math.abs(people.reduce((sum, person) => sum + (person.landBeforeTax ?? 0) * person.count, 0) - (land ?? 0)) < 0.05
 
-                const money = (value: number, maximumFractionDigits = 2) => new Intl.NumberFormat('en-IN', {
-                  style: 'currency', currency: 'INR',
-                  minimumFractionDigits: 0, maximumFractionDigits
-                }).format(value)
-
                 const cents = (value: number) => Math.round(value * 100) / 100
                 const discount = prices.discountInr ?? 0
                 const originalPackage = (land ?? 0) + discount
                 const priceLines = prices.packageLines ?? []
                 const hasBreakdown = priceLines.length > 0 && priceLines.every(line => valid(line.amount))
                   && Math.abs(priceLines.reduce((total, line) => total + line.amount, 0) - originalPackage) < 0.015
-                const discountLabel = <>Discount (<span className={styles.numeric}>{(discount / originalPackage * 100).toFixed(2)}%</span>)</>
+                const discountLabel = <>Discount (<span className={styles.priceNumber}>{(discount / originalPackage * 100).toFixed(2)}%</span>)</>
                 const flightCost = airfare ?? 0
                 const beforeTax = cents(land ?? 0) + cents(flightCost)
                 const finalInr = Math.ceil(prices.totalWithFlights)
                 const rounding = cents(finalInr - beforeTax - cents(gst ?? 0) - cents(tcs ?? 0))
                 const packageLineOrder = (label: string) =>
-                  label === 'Land package' ? 0 : label === 'Visa' ? 2 : label === 'Travel insurance' ? 3 : 1
+                  label === 'Visa' ? 2 : label === 'Travel insurance' ? 3 : 1
                 // Older published quotes stored the land allocation before itemised components were introduced.
                 const legacyLand = prices.packageLines === undefined && discount === 0
                 const landUnit = (person: typeof people[number]) =>
@@ -287,7 +299,7 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
                       landRows.push(
                         {
                           label: adult ? 'Land package cost per person' : 'Land package cost per person · ' + travellerLabel(person.label, 1),
-                          value: money(landUnit(person)!),
+                          value: intermediateInr.format(landUnit(person)!),
                         },
                         {
                           label: adult ? 'Number of adults' : 'Traveller count · ' + travellerLabel(person.label, 1),
@@ -296,25 +308,25 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
                       )
                     }
                   }
-                  landRows.push({ label: 'Total Land Package Cost', value: money(landTotal), kind: 'subtotal' })
+                  landRows.push({ label: 'Total Land Package Cost', value: intermediateInr.format(landTotal), kind: 'subtotal' })
                 }
 
                 const services = hasBreakdown ? priceLines.filter(line => line !== landLine && line.amount > 0)
                   .sort((a, b) => packageLineOrder(a.label) - packageLineOrder(b.label)) : []
                 const summaryRows: PriceRow[] = [
                   ...landRows,
-                  ...services.map(({ label, amount }) => ({ label, value: money(amount) })),
-                  ...(discount > 0 ? [{ label: discountLabel, value: money(-discount) }] : []),
-                  ...(flightCost > 0 ? [{ label: 'Flights', value: money(flightCost) }] : []),
-                  ...(landTotal === undefined || services.length > 0 || discount > 0 || flightCost > 0
-                    ? [{ label: 'Total cost before taxes', value: money(beforeTax), kind: 'subtotal' as const }] : []),
-                  ...((gst ?? 0) > 0 ? [{ label: <>GST (<span className={styles.numeric}>5%</span>)</>, value: money(gst!), kind: 'tax' as const }] : []),
-                  ...((tcs ?? 0) > 0 ? [{ label: <>TCS (<span className={styles.numeric}>2%</span>)</>, value: money(tcs!), kind: 'tax' as const }] : []),
-                  ...(Math.abs(rounding) >= 0.01 ? [{ label: 'Rounding adjustment', value: money(rounding) }] : []),
+                  ...(landTotal === undefined && !hasBreakdown
+                    ? [{ label: discount > 0 ? 'Package cost before discount' : 'Package cost before taxes', value: intermediateInr.format(originalPackage), kind: 'subtotal' as const }] : []),
+                  ...services.map(({ label, amount }) => ({ label, value: intermediateInr.format(amount) })),
+                  ...(flightCost > 0 ? [{ label: 'Flights', value: intermediateInr.format(flightCost) }] : []),
+                  ...(discount > 0 ? [{ label: discountLabel, value: intermediateInr.format(-discount) }] : []),
+                  ...((gst ?? 0) > 0 ? [{ label: <>GST (<span className={styles.priceNumber}>5%</span>)</>, value: intermediateInr.format(gst!), kind: 'tax' as const }] : []),
+                  ...((tcs ?? 0) > 0 ? [{ label: <>TCS (<span className={styles.priceNumber}>2%</span>)</>, value: intermediateInr.format(tcs!), kind: 'tax' as const }] : []),
+                  ...(Math.abs(rounding) >= 0.01 ? [{ label: 'Rounding adjustment', value: intermediateInr.format(rounding) }] : []),
                 ]
 
                 return <article key={index} className={styles.costCard}>
-                  {p.options.length > 1 && <div className={styles.costOptionTitle}><span>STAY SELECTION {String(index + 1).padStart(2, '0')}</span><h3 className="font-serif">{optionHeading}</h3></div>}
+                  {p.options.length > 1 && <div className={styles.costOptionTitle}><span>STAY SELECTION <span className={styles.priceNumber}>{String(index + 1).padStart(2, '0')}</span></span><h3 className="font-serif">{optionHeading}</h3></div>}
                   <div className={`${styles.costTableWrap} ${styles.desktopPricing}`}>
                     <table className={styles.costTable}>
                       <colgroup><col className={styles.costColName} /><col className={styles.costColGuests} /><col className={styles.costColPerson} /><col className={styles.costColAmount} /></colgroup>
@@ -382,20 +394,21 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
               <div className={styles.sectionTitle}><div><h2 className="font-serif">Changes Made</h2></div><span className={styles.sectionRule} /></div>
               {(p.revision.prices.length > 0 || p.revision.sections.length > 0) && <ul className={styles.bulletList}>
                 {p.revision.prices.map(({ name, previous, revised }, index) => {
-                  const difference = revised - previous
-                  const savings = previous > 0
-                    ? new Intl.NumberFormat('en-IN', { style: 'percent', maximumFractionDigits: 2 })
-                      .format(Math.max(0, -difference / previous))
-                    : '—'
-                  const direction = difference < 0 ? 'decrease' : difference > 0 ? 'increase' : ''
+                  const savings = previous - revised
                   return (
                     <li key={index}>
                       {name && <strong>{name}</strong>}
                       <dl className={styles.revisionPrices}>
-                        <div><dt>Previous published price</dt><dd>{formatInr(previous)}</dd></div>
-                        <div><dt>Revised price</dt><dd>{formatInr(revised)}</dd></div>
-                        <div><dt>Difference</dt><dd>{formatInr(Math.abs(difference))}{direction && ' ' + direction}</dd></div>
-                        <div><dt>Savings</dt><dd>{savings}</dd></div>
+                        <div><dt>Previously quoted package cost</dt><dd><del>{formatInr(previous)}</del></dd></div>
+                        <div><dt>Revised package cost</dt><dd>{formatInr(revised)}</dd></div>
+                        {savings > 0 ? (
+                          <div className={styles.revisionSavings}>
+                            <dt>Total savings</dt>
+                            <dd>{formatInr(savings)} ({savingsPercent.format(savings / previous)})</dd>
+                          </div>
+                        ) : savings < 0 && (
+                          <div><dt>Price increase</dt><dd>{formatInr(-savings)}</dd></div>
+                        )}
                       </dl>
                     </li>
                   )

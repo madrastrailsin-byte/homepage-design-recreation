@@ -1228,7 +1228,6 @@
     font-variant-numeric: tabular-nums;
     font-weight: 600;
   }
-  .mobilePriceRow dt span { display: block; margin-top: 3px; font-size: 12px; }
   .mobilePriceSubtotal { background: #e6e7df; font-weight: 600; }
   .mobilePriceTotal {
     margin-top: 18px;
@@ -1241,13 +1240,29 @@
   .mobilePriceTotal .mobilePriceRow:first-child { font-size: clamp(15px, 4vw, 21px); }
 }
 
-.numeric,
-.costTable td,
-.mobilePriceRow dd,
-.revisionPrices dd {
+.numeric {
   font-family: var(--font-cormorant-garamond), Georgia, serif;
   font-variant-numeric: tabular-nums;
 }
+
+.priceNumber,
+.costTable td,
+.mobilePriceRow dd,
+.revisionPrices dd {
+  font-family: var(--font-itinerary-numbers), sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.costTable tfoot td { font-size: 23px; }
+@media (max-width: 700px) {
+  .costTable tfoot td { font-size: 17px; }
+}
+@media print {
+  .costTable tfoot td { font-size: 19px; }
+}
+
+.revisionSavings { color: #2d6549; }
 
 .revisionPrices {
   display: grid;
