@@ -1253,3 +1253,17 @@
   font-size: inherit;
   font-weight: inherit;
 }
+
+/* Refined pricing typography */
+.pricingSection .costTable td,
+.pricingSection .mobilePriceRow dd,
+.revisionPrices dd {
+  letter-spacing: 0.025em;
+}
+
+.pricingSection .costTable .totalRow th,
+.pricingSection .costTable .totalRow td,
+.pricingSection .mobilePriceTotal dt,
+.pricingSection .mobilePriceTotal dd {
+  font-size: 1.1em;
+}
