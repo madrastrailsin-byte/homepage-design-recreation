@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation'
 import { createSupabaseSessionClient } from '@/lib/supabase/session'
 import { buildPublicPayload } from '@/lib/team/publicItinerary'
 import ItineraryDocument from '@/app/itinerary/[slug]/ItineraryDocument'
+import { lookup } from '@/app/itinerary/[slug]/lookup'
 import PrintButton from './PrintButton'
 
 export const dynamic = 'force-dynamic'
@@ -39,10 +40,12 @@ export default async function PrivatePrintPage({
   const back = `/team/queries/${id}/quotes/${quoteId}/itinerary`
 
   try {
-    const { data: agent } = await supabase
-      .from('team_members')
-      .select('display_name,phone_number')
-      .eq('user_id', query.owner_id).maybeSingle()
+    const [{ data: agent }, { data: publication }] = await Promise.all([
+      supabase.from('team_members').select('display_name,phone_number')
+        .eq('user_id', query.owner_id).maybeSingle(),
+      supabase.from('team_shared_itineraries').select('slug')
+        .eq('query_id', id).eq('quote_id', quoteId).eq('is_published', true).maybeSingle(),
+    ])
 
     const consultant = agent?.display_name && agent?.phone_number
       ? { name: agent.display_name, phone: agent.phone_number }
@@ -51,6 +54,17 @@ export default async function PrivatePrintPage({
     const payload = buildPublicPayload(
       quote.itinerary, query, quote, consultant, 'preview'
     )
+
+    const published = publication ? await lookup(publication.slug) : null
+    if (published?.status === 'published' &&
+      published.itinerary.options.length === payload.options.length &&
+      published.itinerary.options.every((option, index) => {
+        const draft = payload.options[index]
+        return option.name === draft.name &&
+          Math.ceil(option.prices.totalWithFlights) === Math.ceil(draft.prices.totalWithFlights)
+      })) {
+      payload.revision = published.itinerary.revision
+    }
 
     return (
       <>

@@ -4,19 +4,10 @@ import {
   CalendarX as BookingCancellation,
 } from 'lucide-react'
 
-import { Inter } from 'next/font/google'
-
 import PdfFilename from './PdfFilename'
 import { formatInr } from '../../../lib/team/itineraryPricing'
 import { itineraryDate, type PublicItineraryPayload } from '../../../lib/team/publicItinerary'
 import styles from './itinerary-print.module.css'
-
-const itineraryNumbers = Inter({
-  subsets: ['latin', 'latin-ext'],
-  weight: '600',
-  variable: '--font-itinerary-numbers',
-  display: 'swap',
-})
 
 const intermediateInr = new Intl.NumberFormat('en-IN', {
   style: 'currency', currency: 'INR',
@@ -114,7 +105,7 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
   const demo = isDemo(p)
 
   return (
-    <main className={`${styles.canvas} ${itineraryNumbers.variable}`}>
+    <main className={styles.canvas}>
       <PdfFilename name={[
         'MadrasTrails',
         p.destination,
@@ -246,7 +237,7 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
 
           <section className={`${styles.section} ${styles.pricingSection}`}>
             <div className={styles.sectionTitle}>
-              <div><p className={styles.sectionKicker}>YOUR QUOTATION</p><h2 className="font-serif">Cost Summary</h2></div>
+              <div><p className={`${styles.sectionKicker} ${styles.quotationKicker}`}>YOUR QUOTATION</p><h2 className="font-serif">Cost Summary</h2></div>
               <span className={styles.sectionRule} />
             </div>
             <div className={styles.costList}>
@@ -273,7 +264,7 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
                 const priceLines = prices.packageLines ?? []
                 const hasBreakdown = priceLines.length > 0 && priceLines.every(line => valid(line.amount))
                   && Math.abs(priceLines.reduce((total, line) => total + line.amount, 0) - originalPackage) < 0.015
-                const discountLabel = <>Discount (<span className={styles.priceNumber}>{(discount / originalPackage * 100).toFixed(2)}%</span>)</>
+                const discountLabel = <>Discount ({(discount / originalPackage * 100).toFixed(2)}%)</>
                 const flightCost = airfare ?? 0
                 const beforeTax = cents(land ?? 0) + cents(flightCost)
                 const finalInr = Math.ceil(prices.totalWithFlights)
@@ -320,13 +311,13 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
                   ...services.map(({ label, amount }) => ({ label, value: intermediateInr.format(amount) })),
                   ...(flightCost > 0 ? [{ label: 'Flights', value: intermediateInr.format(flightCost) }] : []),
                   ...(discount > 0 ? [{ label: discountLabel, value: intermediateInr.format(-discount) }] : []),
-                  ...((gst ?? 0) > 0 ? [{ label: <>GST (<span className={styles.priceNumber}>5%</span>)</>, value: intermediateInr.format(gst!), kind: 'tax' as const }] : []),
-                  ...((tcs ?? 0) > 0 ? [{ label: <>TCS (<span className={styles.priceNumber}>2%</span>)</>, value: intermediateInr.format(tcs!), kind: 'tax' as const }] : []),
+                  ...((gst ?? 0) > 0 ? [{ label: <>GST (5%)</>, value: intermediateInr.format(gst!), kind: 'tax' as const }] : []),
+                  ...((tcs ?? 0) > 0 ? [{ label: <>TCS (2%)</>, value: intermediateInr.format(tcs!), kind: 'tax' as const }] : []),
                   ...(Math.abs(rounding) >= 0.01 ? [{ label: 'Rounding adjustment', value: intermediateInr.format(rounding) }] : []),
                 ]
 
                 return <article key={index} className={styles.costCard}>
-                  {p.options.length > 1 && <div className={styles.costOptionTitle}><span>STAY SELECTION <span className={styles.priceNumber}>{String(index + 1).padStart(2, '0')}</span></span><h3 className="font-serif">{optionHeading}</h3></div>}
+                  {p.options.length > 1 && <div className={styles.costOptionTitle}><span>STAY SELECTION {String(index + 1).padStart(2, '0')}</span><h3>{optionHeading}</h3></div>}
                   <div className={`${styles.costTableWrap} ${styles.desktopPricing}`}>
                     <table className={styles.costTable}>
                       <colgroup><col className={styles.costColName} /><col className={styles.costColGuests} /><col className={styles.costColPerson} /><col className={styles.costColAmount} /></colgroup>
@@ -342,7 +333,7 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
                         </tr>}
                       </tbody>
                       <tfoot><tr className={styles.totalRow}>
-                        <th scope="row" colSpan={3} className="font-serif">Final package cost</th>
+                        <th scope="row" colSpan={3}>Final package cost</th>
                         <td>{priceLabel(finalInr)}</td>
                       </tr></tfoot>
                     </table>
@@ -359,7 +350,7 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
                     ) : <p className={styles.priceNote}>Detailed price breakdown requires refreshed pricing.</p>}
                     <dl className={styles.mobilePriceTotal}>
                       <div className={styles.mobilePriceRow}>
-                        <dt className="font-serif">Final package cost</dt><dd>{priceLabel(finalInr)}</dd>
+                        <dt>Final package cost</dt><dd>{priceLabel(finalInr)}</dd>
                       </div>
                     </dl>
                   </div>
@@ -369,35 +360,15 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
             </div>
           </section>
 
-          <section className={`${styles.section} ${styles.termsSection}`}>
-            <div className={styles.sectionTitle}><div><p className={styles.sectionKicker}>WHAT'S INCLUDED</p><h2 className="font-serif">Inclusions</h2></div><span className={styles.sectionRule} /></div>
-            <ul className={styles.bulletList}>{p.inclusions.map((item, index) => <li key={index}>{item}</li>)}</ul>
-          </section>
-
-          <section className={`${styles.section} ${styles.termsSection}`}>
-            <div className={styles.sectionTitle}><div><p className={styles.sectionKicker}>BEFORE YOU TRAVEL</p><h2 className="font-serif">Exclusions</h2></div><span className={styles.sectionRule} /></div>
-            <ul className={styles.bulletList}>{p.exclusions.map((item, index) => <li key={index}>{item}</li>)}</ul>
-          </section>
-
-          {p.importantNotes && <section className={`${styles.section} ${styles.termsSection}`}>
-            <div className={styles.sectionTitle}><div><p className={styles.sectionKicker}>GOOD TO KNOW</p><h2 className="font-serif">Important Information</h2></div><span className={styles.sectionRule} /></div>
-            <ul className={`${styles.bulletList} ${styles.screenNotes}`}>
-              {p.importantNotes.split(/\r?\n/).map(line => line.trim().replace(/^(?:[•●▪‣]\s*|[-*]\s+|\d+[.)]\s+)/, '')).filter(Boolean).map((note, index) => (
-                <li key={index}>{note}</li>
-              ))}
-            </ul>
-            <p className={`${styles.notes} ${styles.printNotes}`}>{p.importantNotes}</p>
-          </section>}
-
           {p.revision && (p.revision.prices.length || p.revision.sections.length || p.changesMade) ? (
-            <section className={`${styles.section} ${styles.termsSection}`}>
-              <div className={styles.sectionTitle}><div><h2 className="font-serif">Changes Made</h2></div><span className={styles.sectionRule} /></div>
+            <section className={`${styles.section} ${styles.termsSection} ${styles.revisionSection}`}>
+              <div className={styles.sectionTitle}><div><h2>Changes Made</h2></div><span className={styles.sectionRule} /></div>
               {(p.revision.prices.length > 0 || p.revision.sections.length > 0) && <ul className={styles.bulletList}>
                 {p.revision.prices.map(({ name, previous, revised }, index) => {
                   const savings = previous - revised
                   return (
                     <li key={index}>
-                      {name && <strong>{name}</strong>}
+                      {name && <span>{name}</span>}
                       <dl className={styles.revisionPrices}>
                         <div><dt>Previously quoted package cost</dt><dd><del>{formatInr(previous)}</del></dd></div>
                         <div><dt>Revised package cost</dt><dd>{formatInr(revised)}</dd></div>
@@ -418,6 +389,26 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
               {p.changesMade && <p className={styles.notes}>{p.changesMade}</p>}
             </section>
           ) : null}
+
+          <section className={`${styles.section} ${styles.termsSection}`}>
+            <div className={styles.sectionTitle}><div><p className={styles.sectionKicker}>WHAT'S INCLUDED</p><h2 className="font-serif">Inclusions</h2></div><span className={styles.sectionRule} /></div>
+            <ul className={styles.bulletList}>{p.inclusions.map((item, index) => <li key={index}>{item}</li>)}</ul>
+          </section>
+
+          <section className={`${styles.section} ${styles.termsSection}`}>
+            <div className={styles.sectionTitle}><div><p className={styles.sectionKicker}>BEFORE YOU TRAVEL</p><h2 className="font-serif">Exclusions</h2></div><span className={styles.sectionRule} /></div>
+            <ul className={styles.bulletList}>{p.exclusions.map((item, index) => <li key={index}>{item}</li>)}</ul>
+          </section>
+
+          {p.importantNotes && <section className={`${styles.section} ${styles.termsSection}`}>
+            <div className={styles.sectionTitle}><div><p className={styles.sectionKicker}>GOOD TO KNOW</p><h2 className="font-serif">Important Information</h2></div><span className={styles.sectionRule} /></div>
+            <ul className={`${styles.bulletList} ${styles.screenNotes}`}>
+              {p.importantNotes.split(/\r?\n/).map(line => line.trim().replace(/^(?:[•●▪‣]\s*|[-*]\s+|\d+[.)]\s+)/, '')).filter(Boolean).map((note, index) => (
+                <li key={index}>{note}</li>
+              ))}
+            </ul>
+            <p className={`${styles.notes} ${styles.printNotes}`}>{p.importantNotes}</p>
+          </section>}
 
           <footer className={styles.footer}>
             <div><p className={styles.footerLabel}>QUOTATION VALIDITY</p><p>{p.validityDate ? `${expired ? 'Originally valid until' : 'Prices valid until'} ${dateLabel(p.validityDate)}` : 'Validity date to be confirmed'}</p></div>

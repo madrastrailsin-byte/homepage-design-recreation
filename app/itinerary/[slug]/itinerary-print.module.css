@@ -162,34 +162,33 @@
 .pricingSection { padding-top: 62px; }
 .costCard { padding: 30px 32px 28px; background: #fffefa; border: 1px solid #e4d7c2; border-radius: 16px; break-inside: avoid; }
 .costOptionTitle { padding-bottom: 21px; border-bottom: 1px solid #e8dfd1; margin-bottom: 20px; }
-.costOptionTitle span { color: #a27c44; font-size: 11px; letter-spacing: .14em; }
-.costOptionTitle h3 { margin-top: 7px; font-size: 24px; font-weight: 400; }
+.costOptionTitle span { color: #a27c44; letter-spacing: .14em; }
+.costOptionTitle h3 { margin-top: 7px; }
 .priceIntro { display: flex; justify-content: space-between; gap: 22px; padding-bottom: 23px; }
 .priceIntroLabel { color: #a37d49; font-size: 11px; letter-spacing: .14em; }
 .priceIntro p { margin-top: 7px; color: #2a414a; font-size: 14px; font-weight: 500; }
 .costTableWrap { width: 100%; overflow-x: auto; }
-.costTable { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 14px; line-height: 1.45; font-variant-numeric: tabular-nums; text-align: left; }
+.costTable { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; line-height: 1.45; font-variant-numeric: tabular-nums; text-align: left; }
 .costColName { width: 43%; }
 .costColGuests { width: 12%; }
 .costColPerson { width: 21%; }
 .costColAmount { width: 24%; }
 .costTable thead { background: #f3ede2; }
 .costTable th, .costTable td { vertical-align: middle; }
-.costTable thead th { padding: 15px 14px; color: #5f6667; font-size: 12px; font-weight: 600; }
+.costTable thead th { padding: 15px 14px; color: #5f6667; }
 .costTable tbody td, .costTable tbody th { padding: 17px 14px; color: #253d47; border-bottom: 1px solid #eee6d8; }
-.costTable tbody th { text-align: left; font-weight: 500; }
+.costTable tbody th { text-align: left; }
 .costTable thead th:nth-child(n+2), .costTable tbody td:nth-child(n+2) { text-align: right; }
-.costTable tbody tr td:last-child { font-weight: 600; white-space: nowrap; text-align: right; }
+.costTable tbody tr td:last-child { white-space: nowrap; text-align: right; }
 .costTable thead th:last-child, .costTable tbody td:last-child { white-space: nowrap; }
 .costTable .subtotalRow { background: #f8f2e6; }
-.costTable .subtotalRow th, .costTable .subtotalRow td { font-weight: 600; }
 .rowDetail { margin-left: 9px; color: #7c817e; font-size: 12px; font-weight: 400; }
 .costTable .taxRow th, .costTable .taxRow td { color: #58676c; padding-top: 13px; padding-bottom: 13px; }
 .costTable .flightRow th, .costTable .flightRow td { padding-top: 17px; padding-bottom: 17px; border-bottom: 0; }
 .costTable tfoot th, .costTable tfoot td { padding: 19px 16px; background: #173e47; color: #fffdf8; }
-.costTable tfoot th { border-radius: 9px 0 0 9px; font-size: 23px; font-weight: 400; text-align: left; }
-.costTable tfoot td { border-radius: 0 9px 9px 0; font-size: 27px; font-weight: 600; text-align: right; white-space: nowrap; }
-.priceNote { margin-top: 18px; color: #6a767a; font-size: 12px; line-height: 1.75; }
+.costTable tfoot th { border-radius: 9px 0 0 9px; text-align: left; }
+.costTable tfoot td { border-radius: 0 9px 9px 0; text-align: right; white-space: nowrap; }
+.priceNote { margin-top: 18px; color: #6a767a; line-height: 1.75; }
 .termsSection { padding-top: 52px; }
 .bulletList { display: grid; gap: 15px; padding: 0; list-style: none; }
 .bulletList li { position: relative; padding-left: 23px; color: #3f525c; font-size: 13px; line-height: 1.8; break-inside: avoid; }
@@ -234,12 +233,8 @@
   .hotelFacts { grid-column: 1 / -1; flex-direction: row; align-items: center; padding: 0; border: 0; }
   .priceIntro { display: block; }
   .priceIntro > div + div { margin-top: 12px; }
-  .costTable { font-size: 12px; }
-  .costTable thead th { font-size: 10px; }
   .costTable thead th, .costTable tbody td, .costTable tbody th { padding: 12px 6px; }
   .rowDetail { display: block; margin: 3px 0 0; font-size: 10px; }
-  .costTable tfoot th { font-size: 17px; }
-  .costTable tfoot td { font-size: 20px; }
   .costTable tfoot th, .costTable tfoot td { padding: 16px 10px; }
   .footer { margin: 40px 22px 0; padding-bottom: 30px; }
   .expired { margin: 24px 22px 0; }
@@ -289,15 +284,11 @@
   .priceIntro { padding-bottom: 16px; }
   .priceIntroLabel { font-size: 10.5pt; }
   .priceIntro p { font-size: 11.5pt; }
-  .costTable { font-size: 11.5pt; }
-  .costTable thead th { padding: 12px 10px; font-size: 11pt; }
+  .costTable thead th { padding: 12px 10px; }
   .costTable tbody td, .costTable tbody th { padding: 12px 10px; }
   .costTable .taxRow th, .costTable .taxRow td { padding-top: 10px; padding-bottom: 10px; }
   .rowDetail { font-size: 10.5pt; }
   .costTable tfoot th, .costTable tfoot td { padding: 16px 13px; }
-  .costTable tfoot th { font-size: 19px; }
-  .costTable tfoot td { font-size: 23px; }
-  .priceNote { font-size: 10.5pt; }
   .termsSection { padding-top: 34px; }
   .bulletList { gap: 10px; }
   .bulletList li, .notes { font-size: 11px; }
@@ -623,10 +614,7 @@
 
 .overnight { font-size: 18px; }
 .dayLocation, .detailLabel { font-size: 14px; }
-
-.costTable { font-size: 20px; }
-.costTable thead th { font-size: 16px; }
-.priceNote, .rowDetail { font-size: 16px; }
+.rowDetail { font-size: 16px; }
 .priceIntro p { font-size: 19px; }
 
 .hotelWithPhoto {
@@ -642,8 +630,7 @@
   .dayDetails h3 { font-size: 29px; }
   .dayDescription, .activityParagraph,
   .activityList li { font-size: 18px; }
-  .costTable { min-width: 480px; font-size: 16px; }
-  .costTable thead th { font-size: 13px; }
+  .costTable { min-width: 480px; }
   .hotelWithPhoto { grid-template-columns: minmax(0, 1fr); }
   .hotelPhoto { width: 100%; height: 190px; }
 }
@@ -653,10 +640,8 @@
   .dayDescription, .activityParagraph,
   .activityList li { font-size: 12.5pt; }
   .overnight { font-size: 12pt; }
-  .costTable { font-size: 13pt; }
-  .costTable thead th { font-size: 11.5pt; }
   .costTable th, .costTable td { padding-left: 7px; padding-right: 7px; }
-  .priceNote, .rowDetail { font-size: 11pt; }
+  .rowDetail { font-size: 11pt; }
   .hotelWithPhoto {
     grid-template-columns: 140px minmax(0, 1fr) auto;
   }
@@ -687,31 +672,30 @@
 }
 
 .tripRow strong { font-weight: 500; }
-
-.costTable { font-size: 14px; }
-.costTable thead th,
-.priceNote, .rowDetail { font-size: 12px; }
+.rowDetail { font-size: 12px; }
 .priceIntro p { font-size: 14px; }
 
-@media screen and (max-width: 700px) {
-  .costTable { font-size: 13px; }
-}
-
 @media print {
-  .costTable { font-size: 10pt; }
-  .costTable thead th,
-  .priceNote, .rowDetail { font-size: 9pt; }
+  .rowDetail { font-size: 9pt; }
 }
 
 /* Typography fine-tuning */
-.costTable { font-size: 16.8px; }
-.costTable thead th,
-.priceNote, .rowDetail { font-size: 14.4px; }
+.rowDetail { font-size: 14.4px; }
 .priceIntro p { font-size: 16.8px; }
+
+.canvas { --itinerary-body-size: 17px; }
 
 .dayDescription,
 .activityParagraph,
-.activityList li { font-size: 17px; }
+.activityList li,
+.quotationKicker,
+.costCard,
+.revisionSection {
+  font-size: var(--itinerary-body-size);
+  font-weight: 400;
+}
+
+.costTable th { font-weight: inherit; }
 
 .dayNumber { font-size: 10.5px; }
 
@@ -719,20 +703,13 @@
 .notes { font-size: 13.65px; }
 
 @media screen and (max-width: 700px) {
-  .costTable { font-size: 15.6px; }
-  .dayDescription,
-  .activityParagraph,
-  .activityList li { font-size: 15.3px; }
+  .canvas { --itinerary-body-size: 15.3px; }
 }
 
 @media print {
-  .costTable { font-size: 12pt; }
-  .costTable thead th,
-  .priceNote, .rowDetail { font-size: 10.8pt; }
+  .rowDetail { font-size: 10.8pt; }
 
-  .dayDescription,
-  .activityParagraph,
-  .activityList li { font-size: 10.625pt; }
+  .canvas { --itinerary-body-size: 10.625pt; }
 
   .bulletList li,
   .notes { font-size: 11.55px; }
@@ -1217,7 +1194,6 @@
     align-items: baseline;
     gap: var(--pricing-column-gap);
     padding: 12px var(--pricing-row-inset);
-    font-size: 14px;
     line-height: 1.45;
     overflow-wrap: anywhere;
   }
@@ -1226,9 +1202,8 @@
     margin: 0;
     text-align: right;
     font-variant-numeric: tabular-nums;
-    font-weight: 600;
   }
-  .mobilePriceSubtotal { background: #e6e7df; font-weight: 600; }
+  .mobilePriceSubtotal { background: #e6e7df; }
   .mobilePriceTotal {
     margin-top: 18px;
     padding-block: 6px;
@@ -1237,7 +1212,6 @@
     color: #f7f5ef;
   }
   .mobilePriceTotal .mobilePriceRow + .mobilePriceRow { border-top: 1px solid #66756a; }
-  .mobilePriceTotal .mobilePriceRow:first-child { font-size: clamp(15px, 4vw, 21px); }
 }
 
 .numeric {
@@ -1249,17 +1223,8 @@
 .costTable td,
 .mobilePriceRow dd,
 .revisionPrices dd {
-  font-family: var(--font-itinerary-numbers), sans-serif;
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-
-.costTable tfoot td { font-size: 23px; }
-@media (max-width: 700px) {
-  .costTable tfoot td { font-size: 17px; }
-}
-@media print {
-  .costTable tfoot td { font-size: 19px; }
+}@media print {
 }
 
 .revisionSavings { color: #2d6549; }
@@ -1278,6 +1243,13 @@
 
 .revisionPrices dd {
   margin: 0;
-  font-weight: 600;
   text-align: right;
+}
+
+.revisionSection .sectionTitle h2,
+.revisionSection .bulletList li,
+.revisionSection .notes {
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
 }
