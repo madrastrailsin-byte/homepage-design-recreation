@@ -64,6 +64,8 @@ function activityLabel(value: string) {
 
 const selectClass = 'w-full rounded-lg border   px-3 py-2 text-sm  outline-none  disabled:opacity-50'
 
+const referenceOrder = new Intl.Collator('en-IN', { numeric: true })
+
 export default function DashboardClient({
   username,
   isAdmin,
@@ -259,7 +261,8 @@ export default function DashboardClient({
       if (!term) return true
       return [query.customer_name, query.reference, query.destination, query.phone]
         .some(value => value?.toLowerCase().includes(term))
-    })
+    }).sort((a, b) => Number(a.is_test) - Number(b.is_test)
+      || referenceOrder.compare(a.reference ?? '', b.reference ?? ''))
   }, [queries, search, filter])
 
   const ownerNames = useMemo(
