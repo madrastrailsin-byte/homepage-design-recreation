@@ -360,22 +360,22 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
             </div>
           </section>
 
-          {p.revision && (p.revision.prices.length || p.revision.sections.length || p.changesMade) ? (
+          {p.revision && (p.revision.prices.length || p.changesMade) ? (
             <section className={`${styles.section} ${styles.termsSection} ${styles.revisionSection}`}>
               <div className={styles.sectionTitle}><div><h2>Changes Made</h2></div><span className={styles.sectionRule} /></div>
-              {(p.revision.prices.length > 0 || p.revision.sections.length > 0) && <ul className={styles.bulletList}>
+              {(p.revision.prices.length > 0) && <ul className={styles.bulletList}>
                 {p.revision.prices.map(({ name, previous, revised }, index) => {
                   const savings = previous - revised
                   return (
                     <li key={index}>
-                      {name && <span>{name}</span>}
+                      {(p.revision?.prices.length ?? 0) > 1 && name && <span>{name}</span>}
                       <dl className={styles.revisionPrices}>
                         <div><dt>Previously quoted package cost</dt><dd><del>{formatInr(previous)}</del></dd></div>
                         <div><dt>Revised package cost</dt><dd>{formatInr(revised)}</dd></div>
                         {savings > 0 ? (
                           <div className={styles.revisionSavings}>
                             <dt>Total savings</dt>
-                            <dd>{formatInr(savings)} ({savingsPercent.format(savings / previous)})</dd>
+                            <dd>{formatInr(savings)}</dd>
                           </div>
                         ) : savings < 0 && (
                           <div><dt>Price increase</dt><dd>{formatInr(-savings)}</dd></div>
@@ -384,7 +384,7 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
                     </li>
                   )
                 })}
-                {p.revision.sections.map(section => <li key={section}>{section}</li>)}
+
               </ul>}
               {p.changesMade && <p className={styles.notes}>{p.changesMade}</p>}
             </section>
