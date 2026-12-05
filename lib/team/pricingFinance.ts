@@ -1,7 +1,16 @@
 export const paymentModes = ['Cash', 'Bank Transfer', 'UPI', 'Card'] as const
 
 export type PaymentSplit = { id: string; mode: typeof paymentModes[number]; amount: string }
-export type CustomerPayment = PaymentSplit & { collectGst?: boolean; collectTcs?: boolean }
+export type CustomerPayment = PaymentSplit & {
+  collectGst?: boolean
+  collectTcs?: boolean
+  gst?: string
+  tcs?: string
+  received?: string
+  receiptReference?: string
+}
+
+export type TaxSettlement = { gst: string; tcs: string; reference: string }
 export type Tax = { applies: boolean; rate: string }
 export type SupplierTerms = {
   gst: Tax
@@ -97,7 +106,7 @@ export function customerAmounts(preTax: number, terms: CustomerTerms) {
 
 export function profitAmounts(input: {
   preTaxSales: number; preTaxBuying: number; eligibleBuying: number
-  supplierTcs: number; nonRecoverableGst: number; expenses: string; recoveries: Recovery[]
+  supplierTcs: number; supplierGst: number; expenses: string; recoveries: Recovery[]
 }) {
   const sales = paise(input.preTaxSales)
   const operating = sales - paise(input.preTaxBuying)
@@ -105,7 +114,7 @@ export function profitAmounts(input: {
   const expenses = moneyInput(input.expenses)
   const seen = new Set<string>()
   let corpusRecovery = 0
-  let valid = Number.isFinite(expenses + input.supplierTcs + input.nonRecoverableGst)
+  let valid = Number.isFinite(expenses + input.supplierTcs + input.supplierGst)
   for (const recovery of input.recoveries) {
     if (!recovery.reference.trim() && !recovery.amount.trim()) continue
     const ref = recovery.reference.trim().toLowerCase()
@@ -117,9 +126,9 @@ export function profitAmounts(input: {
     seen.add(ref)
     corpusRecovery += amount
   }
-  const distributable = operating - input.nonRecoverableGst - expenses - input.supplierTcs
+  const projectedCash = operating - input.supplierGst - expenses - input.supplierTcs
   return {
-    operating, distributable, corpusRecovery, remainingReserve: input.supplierTcs - corpusRecovery,
+    operating, projectedCash, corpusRecovery, remainingReserve: input.supplierTcs - corpusRecovery,
     markup: eligible > 0 ? operating / eligible * 100 : null, margin: sales > 0 ? operating / sales * 100 : null,
     valid: valid && corpusRecovery <= input.supplierTcs,
   }
@@ -127,23 +136,52 @@ export function profitAmounts(input: {
 
 export function cashReview(plannedCash: number, relatedCash: string) {
   const related = moneyInput(relatedCash)
-  return { valid: Number.isFinite(related), flagged: plannedCash > 0 && plannedCash + related >= 20_000_000 }
+  return { valid: Number.isFinite(related), flagged: plannedCash + related >= 20_000_000 }
 }
 
-export const collectionTaxRates = { gst: 5, tcs: 2 } as const
+export function usesPreTaxSplits(payments: CustomerPayment[]) {
+  return payments.some(row => row.gst !== undefined || row.tcs !== undefined ||
+    row.collectGst !== undefined || row.collectTcs !== undefined)
+}
 
-// Payment estimates are separate from the quotation's assessed GST and TCS.
-export function calculateCollectionTaxes(payments: CustomerPayment[]) {
+export function calculateCollectionTaxes(payments: CustomerPayment[], preTaxSales: number, terms?: CustomerTerms) {
+  const references = new Set<string>()
   const rows = payments.map(payment => {
-    const amount = moneyInput(payment.amount) || 0
-    const gst = payment.collectGst ? Math.round(amount * collectionTaxRates.gst / 100) : 0
-    const tcs = payment.collectTcs ? Math.round(amount * collectionTaxRates.tcs / 100) : 0
-    return { gst, tcs, total: amount + gst + tcs }
+    const amount = moneyInput(payment.amount)
+    // Keep amounts from older checkbox plans as originally entered.
+    const gst = payment.gst !== undefined ? moneyInput(payment.gst)
+      : payment.collectGst ? Math.round(amount * 0.05) : 0
+    const tcs = payment.tcs !== undefined ? moneyInput(payment.tcs)
+      : payment.collectTcs ? Math.round(amount * 0.02) : 0
+    const total = amount + gst + tcs
+    const received = moneyInput(payment.received ?? '')
+    const reference = payment.receiptReference?.trim().toLowerCase()
+    const reconciled = received === total && received > 0 && !!reference && !references.has(reference)
+    if (reference) references.add(reference)
+    return { amount, gst, tcs, total, received, reconciled }
   })
+  const base = rows.reduce((sum, row) => sum + row.amount, 0)
+  const gst = rows.reduce((sum, row) => sum + row.gst, 0)
+  const tcs = rows.reduce((sum, row) => sum + row.tcs, 0)
+  const cash = rows.reduce((sum, row, index) =>
+    sum + (payments[index].mode === 'Cash' ? Math.max(row.total, row.received || 0) : 0), 0)
+  const valid = rows.length > 0 && rows.every(row => row.amount > 0 && Number.isSafeInteger(row.total)) &&
+    Number.isSafeInteger(base + gst + tcs)
+  const statutory = terms ? customerAmounts(preTaxSales, terms) : null
+  const reviewed = !!terms && !!statutory?.valid && [terms.gst, terms.tcs].every(tax => /\p{L}/u.test(tax.basis))
   return {
-    rows,
-    gst: rows.reduce((sum, row) => sum + row.gst, 0),
-    tcs: rows.reduce((sum, row) => sum + row.tcs, 0),
-    cash: rows.reduce((sum, row, index) => sum + (payments[index].mode === 'Cash' ? row.total : 0), 0),
+    rows, base, gst, tcs, gross: base + gst + tcs, cash, valid, statutory, reviewed,
+    reconciled: valid && rows.every(row => row.reconciled),
+    received: rows.reduce((sum, row) => sum + row.received, 0),
+    gstShortfall: statutory ? Math.max(0, statutory.gst - gst) : null,
+    tcsShortfall: statutory ? Math.max(0, statutory.tcs - tcs) : null,
   }
+}
+
+export function settlementAmounts(settlement: TaxSettlement | undefined, gst: number, tcs: number) {
+  const gstPaid = moneyInput(settlement?.gst ?? '')
+  const tcsPaid = moneyInput(settlement?.tcs ?? '')
+  const valid = gstPaid >= 0 && gstPaid <= gst && tcsPaid >= 0 && tcsPaid <= tcs &&
+    (gstPaid + tcsPaid === 0 || !!settlement?.reference.trim())
+  return { valid, gstOutstanding: gst - (valid ? gstPaid : 0), tcsOutstanding: tcs - (valid ? tcsPaid : 0) }
 }

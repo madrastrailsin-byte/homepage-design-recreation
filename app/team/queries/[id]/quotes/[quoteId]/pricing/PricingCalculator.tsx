@@ -10,9 +10,10 @@ import { createSupabaseBrowserClient } from '../../../../../../../lib/supabase/b
 import { pricingFingerprint, type PackagePriceLine } from '../../../../../../../lib/team/itineraryPricing'
 
 import {
-  calculateCollectionTaxes, cashReview, collectionTaxRates, customerAmounts, paise, paymentModes, paymentTotals,
+  calculateCollectionTaxes, cashReview, customerAmounts, customerDefaults, paise, paymentModes, paymentTotals,
+  settlementAmounts, usesPreTaxSplits,
   profitAmounts, supplierAmounts, supplierDefaults,
-  type CustomerPayment, type CustomerTerms, type PaymentSplit, type Recovery, type SupplierTerms,
+  type CustomerPayment, type CustomerTax, type CustomerTerms, type PaymentSplit, type Recovery, type SupplierTerms, type TaxSettlement,
 } from '../../../../../../../lib/team/pricingFinance'
 
 type CostCategory = 'land' | 'visa' | 'insurance' | 'flight' | 'additional'
@@ -42,6 +43,10 @@ type PricingSettings = {
   markupPct: string
   customerTerms?: CustomerTerms
   customerPayments?: CustomerPayment[]
+  collectionPricingVersion?: 1
+  taxSettlement?: TaxSettlement
+  reconciliationKey?: string
+  illustrativePricing?: boolean
   relatedCash?: string
   directExpenses?: string
   tcsRecoveries?: Recovery[]
@@ -274,11 +279,16 @@ function calculate(option: PackageOption, travellers: Travellers | undefined, ra
   const supplierTotals = [...supplier.values()].reduce((total, row) => ({
     payable: total.payable + row.payable,
     tcs: total.tcs + row.tcs,
+    gst: total.gst + row.gst,
     nonRecoverableGst: total.nonRecoverableGst + row.nonRecoverableGst,
     valid: total.valid && row.valid,
-  }), { payable: 0, tcs: 0, nonRecoverableGst: 0, valid: true })
+  }), { payable: 0, tcs: 0, gst: 0, nonRecoverableGst: 0, valid: true })
   const payments = settings.customerPayments ?? []
   const payment = paymentTotals(payments)
+  const collection = usesPreTaxSplits(payments) ? calculateCollectionTaxes(payments, preTaxSales, settings.customerTerms) : null
+  const collectionBase = paise(preTaxSales)
+  const paymentMatches = !!collection?.valid && payment.valid && collection.base === collectionBase
+  const cash = cashReview(collection?.cash ?? payment.cash, settings.relatedCash ?? '')
   // Allocate option-level customer taxes across the existing traveller and flight breakdown.
   let allocatedSales = 0
   let allocatedGst = 0
@@ -305,11 +315,11 @@ function calculate(option: PackageOption, travellers: Travellers | undefined, ra
     let rowTcs = isFlight
       ? (settings.tcsFlightsApplies ? (rowFlights + rowGst) * 0.02 : 0)
       : (taxIncluded[category] ? (rowBase + rowGst) * 0.02 : 0)
-    if (customerTax) {
+    if (collection || customerTax) {
       allocatedSales += rowBase + rowFlights
       const share = preTaxSales > 0 ? Math.min(1, allocatedSales / preTaxSales) : 0
-      const nextGst = Math.round(customerTax.gst * share)
-      const nextTcs = Math.round(customerTax.tcs * share)
+      const nextGst = Math.round((collection?.gst ?? customerTax?.gst ?? 0) * share)
+      const nextTcs = Math.round((collection?.tcs ?? customerTax?.tcs ?? 0) * share)
       rowGst = (nextGst - allocatedGst) / 100
       rowTcs = (nextTcs - allocatedTcs) / 100
       allocatedGst = nextGst
@@ -349,19 +359,13 @@ function calculate(option: PackageOption, travellers: Travellers | undefined, ra
   const flightsSellingPrice = byCategory.flight + flightMarkup
   const profit = profitAmounts({
     preTaxSales, preTaxBuying: supplierTotal, eligibleBuying,
-    supplierTcs: supplierTotals.tcs, nonRecoverableGst: supplierTotals.nonRecoverableGst,
+    supplierTcs: supplierTotals.tcs, supplierGst: supplierTotals.gst,
     expenses: settings.directExpenses ?? '', recoveries: settings.tcsRecoveries ?? [],
   })
   const actualProfit = profit.operating / 100
   const actualMarkup = profit.markup
   const totalWithFlights = sellingSubtotal + flightsSellingPrice
-  const total = totalWithFlights + gst + tcs
-  const usesCollectionAllocation = payments.some(row => row.collectGst !== undefined || row.collectTcs !== undefined)
-  const collection = usesCollectionAllocation ? calculateCollectionTaxes(payments) : null
-  const cash = cashReview(collection?.cash ?? payment.cash, settings.relatedCash ?? '')
-  const collectionBase = paise(Math.ceil(preTaxSales))
-  const splitTarget = collection ? collectionBase : paise(Math.ceil(total))
-  const paymentMatches = payment.valid && (!payments.length || payment.total === splitTarget)
+  const total = collection && paymentMatches ? collection.gross / 100 : totalWithFlights + gst + tcs
   const adults = Math.max(0, Math.floor(travellers?.adults ?? 0))
   const children = Math.max(0, Math.floor(travellers?.children ?? 0))
   const count = adults + children
@@ -442,16 +446,29 @@ function calculate(option: PackageOption, travellers: Travellers | undefined, ra
     ...(customerTax && !customerTax.valid ? ['Check the quote’s customer tax amounts and exemption basis.'] : []),
     ...(!profit.valid ? ['Check expenses and TCS recovery references and amounts.'] : []),
   ]
+  const statutory = collection?.statutory
+  const settlement = statutory && settlementAmounts(settings.taxSettlement, statutory.gst, statutory.tcs)
+  const taxMismatch = statutory && collection && (collection.gst !== statutory.gst || collection.tcs !== statutory.tcs)
   const collectionIssues = [
-    ...(!paymentMatches ? [collection ? 'Payment amounts before tax must add up to the package price.' : 'Existing payment splits must add up to the total payable.'] : []),
-    ...(collection && (collection.gst !== paise(gst) || collection.tcs !== paise(tcs))
-      ? ['The payment checkboxes show estimates. They differ from the quote’s GST or TCS amounts. Confirm the quote taxes before issuing it.'] : []),
+    ...(!paymentMatches ? ['Reconcile the collection splits to the full pre-tax selling price before issuing prices.'] : []),
+    ...(!collection?.reviewed ? ['Record the applicable customer GST and TCS treatment and its legal basis.'] : []),
+    ...(taxMismatch ? ['Planned customer tax must match the statutory GST and TCS separately. Resolve any shortfall or excess before issuing prices.'] : []),
+    ...(settlement && !settlement.valid ? ['Check statutory payments and their challan or credit reference.'] : []),
     ...(!cash.valid ? ['Enter a valid amount for other cash received.'] : []),
-    ...(cash.flagged ? ['Total cash is ₹2,00,000 or more. Review the receipt with your accountant before saving customer prices.'] : []),
+    ...(cash.flagged ? ['Cash reaches the ₹2,00,000 receipt restriction. This cash plan is blocked. Review aggregate cash for the same payer, day, transaction and event.'] : []),
+    ...(settings.illustrativePricing ? ['Illustrative arithmetic only. This sample is ineligible for issuance and distribution.'] : []),
   ]
+  const reconciliationKey = pricingFingerprint({ inputs: [
+    payments, settings.customerTerms, settings.relatedCash, settings.taxSettlement,
+    settings.directExpenses, collectionBase, supplierTotals.payable, profit.projectedCash,
+  ] }, null)
+  const eligible = ready && categoryCountsValid && reconciled && financialIssues.length === 0 &&
+    collectionIssues.length === 0 && collection?.reconciled && settings.reconciliationKey === reconciliationKey
+  const distributable = eligible ? Math.max(0, profit.projectedCash) : null
+  const cashReturn = supplierTotals.payable > 0 ? profit.projectedCash / supplierTotals.payable * 100 : null
   return {
-    byCategory, settings, incompleteRows, validPercentages, ready, financialIssues, collectionIssues, profit, supplier, supplierTotals, collection, collectionBase,
-    eligibleSupplier, supplierTotal, packageMarkup, flightsSellingPrice, originalSellingPrice, discount, discountValid, actualProfit, actualMarkup, sellingSubtotal, totalWithFlights,
+    byCategory, settings, incompleteRows, validPercentages, ready, financialIssues, collectionIssues, profit, supplier, supplierTotals, collection, collectionBase, paymentMatches, settlement, reconciliationKey, distributable, cashReturn,
+    eligibleSupplier, supplierTotal, packageMarkup, packageAdjustment: originalSellingPrice - eligibleSupplier - packageMarkup, flightsSellingPrice, originalSellingPrice, discount, discountValid, actualProfit, actualMarkup, sellingSubtotal, totalWithFlights,
     gst, tcs, flightGst, flightTcs, total, count, counts, children, childSplitValid, categoryCountsValid,
     packageLines, landByBasis, suggestedBase, perPersonPrices, allocatedTotals, expectedTotals, difference, reconciled,
   }
@@ -533,23 +550,22 @@ function CustomerCollection({ settings, result, onChange }: {
   const collection = result.collection
   const legacy = rows.length > 0 && !collection
   const assigned = paymentTotals(rows).total
-  const remaining = Math.max(0, result.collectionBase - assigned)
+  const remaining = result.collectionBase - assigned
   const format = (amount: number) => Number.isFinite(amount) ? preciseMoney.format(amount / 100) : 'Pending'
   const update = (index: number, patch: Partial<CustomerPayment>) =>
     onChange(rows.map((row, i) => i === index ? { ...row, ...patch } : row))
 
   if (legacy) return <div className="space-y-2">
-    <p className={styles.pricingNote}>Existing plan · amounts include tax.</p>
+    <p className={styles.pricingNote}>Saved legacy plan · amounts include tax. Remove the legacy rows to enter a reconciled pre-tax plan. The saved itinerary prices remain in the itinerary.</p>
     <PaymentFields payments={rows} onChange={onChange} />
   </div>
 
   return <div className="space-y-2">
-    <p className={styles.pricingNote}>Package before tax {format(result.collectionBase)}. Enter each payment amount before tax. Tick a tax to estimate it on that payment amount.</p>
-    <p className={styles.pricingNote}>Quote tax to collect · GST {format(paise(result.gst))} · TCS {format(paise(result.tcs))}</p>
+    <p className={styles.pricingNote}>Package before tax {format(result.collectionBase)}. Allocate the consideration and planned GST and TCS to each payment.</p>
     {rows.length > 0 && <div className={styles.sheetScroll}>
       <table className={styles.sheetTable}>
         <caption className="sr-only">Customer collection split</caption>
-        <thead><tr><th>Method</th><th>Amount before tax</th><th>GST ({collectionTaxRates.gst}%)</th><th>TCS ({collectionTaxRates.tcs}%)</th><th>Collect</th><th><span className="sr-only">Actions</span></th></tr></thead>
+        <thead><tr><th>Method</th><th>Amount before tax</th><th>Planned GST</th><th>Planned TCS</th><th>Collect</th><th>Actual received</th><th>Receipt reference</th><th><span className="sr-only">Actions</span></th></tr></thead>
         <tbody>{rows.map((row, index) => {
           const allocation = collection?.rows[index]
           return <tr key={row.id}>
@@ -559,21 +575,39 @@ function CustomerCollection({ settings, result, onChange }: {
             }}>{paymentModes.map(mode => <option key={mode} value={mode}>{mode === 'Bank Transfer' ? 'Bank Transfer (NEFT/RTGS)' : mode}</option>)}</select></td>
             <td><input aria-label={`Payment ${index + 1} amount before tax`} className={`${inputClass} mt-0 px-2 py-1.5`} inputMode="decimal" value={row.amount}
               onChange={event => { if (/^\d*(?:\.\d{0,2})?$/.test(event.target.value)) update(index, { amount: event.target.value }) }} /></td>
-            <td><TaxCheckbox ariaLabel={`Collect GST on payment ${index + 1}`} label={format(allocation?.gst ?? 0)} checked={row.collectGst === true}
-              onChange={collectGst => update(index, { collectGst })} /></td>
-            <td><TaxCheckbox ariaLabel={`Collect TCS on payment ${index + 1}`} label={format(allocation?.tcs ?? 0)} checked={row.collectTcs === true}
-              onChange={collectTcs => update(index, { collectTcs })} /></td>
+            <td><CompactField label={`GST · payment ${index + 1}`} numeric value={row.gst ?? (allocation?.gst ? String(allocation.gst / 100) : '')}
+              onChange={gst => update(index, { gst })} /></td>
+            <td><CompactField label={`TCS · payment ${index + 1}`} numeric value={row.tcs ?? (allocation?.tcs ? String(allocation.tcs / 100) : '')}
+              onChange={tcs => update(index, { tcs })} /></td>
             <td>{format(allocation?.total ?? 0)}</td>
+            <td><CompactField label={`Received · payment ${index + 1}`} numeric value={row.received ?? ''}
+              onChange={received => update(index, { received })} /></td>
+            <td><CompactField label={`Reference · payment ${index + 1}`} value={row.receiptReference ?? ''}
+              onChange={receiptReference => update(index, { receiptReference })} /></td>
             <td><button type="button" className="underline" onClick={() => onChange(rows.filter(payment => payment.id !== row.id))}>Remove</button></td>
           </tr>
         })}</tbody>
       </table>
     </div>}
     <button type="button" className="underline" onClick={() => onChange([...rows, {
-      id: crypto.randomUUID(), mode: 'Bank Transfer', amount: remaining ? String(remaining / 100) : '', collectGst: true, collectTcs: true,
+      id: crypto.randomUUID(), mode: 'Bank Transfer', amount: remaining > 0 ? String(remaining / 100) : '', gst: '', tcs: '',
     }])}>Add payment{rows.length > 0 ? ' for remaining balance' : ''}</button>
-    {rows.length > 0 && <p className={styles.pricingNote}>Unassigned package amount {format(remaining)} · Estimated GST {format(collection?.gst ?? 0)} · Estimated TCS {format(collection?.tcs ?? 0)}</p>}
+    {rows.length > 0 && <p className={styles.pricingNote}>{remaining < 0 ? 'Overallocated' : 'Unallocated'} consideration {format(Math.abs(remaining))} · Actual received {format(collection?.received ?? 0)}</p>}
   </div>
+}
+
+function CustomerTaxFields({ name, tax, update }: {
+  name: string; tax: CustomerTax; update: (tax: CustomerTax) => void
+}) {
+  return <fieldset className="space-y-2">
+    <legend className="font-medium">{name}</legend>
+    <TaxCheckbox label={`${name} applies`} checked={tax.applies} onChange={applies => update({ ...tax, applies })} />
+    {tax.applies && <>
+      <CompactField label={`${name} rate (%)`} numeric value={tax.rate} onChange={rate => update({ ...tax, rate })} />
+      <CompactField label={`${name} exempt consideration (INR)`} numeric value={tax.exempt} onChange={exempt => update({ ...tax, exempt })} />
+    </>}
+    <CompactField label={`${name} legal basis or exemption evidence`} value={tax.basis} onChange={basis => update({ ...tax, basis })} />
+  </fieldset>
 }
 
 function AdvancedPricing({ option, result, updatePricing, updateCost, travellers, rates }: {
@@ -581,7 +615,11 @@ function AdvancedPricing({ option, result, updatePricing, updateCost, travellers
   rates: FxState['rates']; updatePricing: (patch: Partial<PricingSettings>) => void
   updateCost: (id: string, patch: Partial<Cost>) => void
 }) {
-  const { settings, supplierTotals, profit } = result
+  const { settings, supplierTotals, profit, settlement, collection } = result
+  const customerTerms = settings.customerTerms ?? customerDefaults
+  const updateTerms = (patch: Partial<CustomerTerms>) => updatePricing({ customerTerms: { ...customerTerms, ...patch } })
+  const taxSettlement = settings.taxSettlement ?? { gst: '', tcs: '', reference: '' }
+  const updateSettlement = (patch: Partial<TaxSettlement>) => updatePricing({ taxSettlement: { ...taxSettlement, ...patch } })
   const detailClass = 'my-3 rounded-lg border border-[#d8d5cd] px-3 py-2 text-sm'
   const gridClass = 'my-2 grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2 lg:grid-cols-4'
   const fmt = (value: number) => Number.isFinite(value) ? preciseMoney.format(value / 100) : 'Pending'
@@ -615,6 +653,12 @@ function AdvancedPricing({ option, result, updatePricing, updateCost, travellers
               <TaxCheckbox label="Include GST & TCS" checked={gst.applies && tcs.applies} onChange={applies => setTerms({ gst: { ...gst, applies }, tcs: { ...tcs, applies } })} />
             </div>
           </div>
+          <div className={gridClass}>
+            {gst.applies && <CompactField label="Supplier GST rate (%)" numeric value={gst.rate} onChange={rate => setTerms({ gst: { ...gst, rate } })} />}
+            {tcs.applies && <CompactField label="Supplier TCS rate (%)" numeric value={tcs.rate} onChange={rate => setTerms({ tcs: { ...tcs, rate } })} />}
+            {tcs.applies && <TaxCheckbox label="Include GST in supplier TCS base" checked={terms.tcsOnGst}
+              onChange={tcsOnGst => setTerms({ tcsOnGst })} />}
+          </div>
           <p className={styles.pricingNote}>{amounts ? `GST ${fmt(amounts.gst)} · TCS ${fmt(amounts.tcs)} · Payable ${fmt(amounts.payable)}` : 'Supplier payable pending'}</p>
           {(cost.category !== 'visa' || terms.payments.length > 0) && <details className="mb-2"><summary className="cursor-pointer">Payment splits</summary>
             <PaymentFields payments={terms.payments} onChange={payments => setTerms({ payments })} />
@@ -625,12 +669,36 @@ function AdvancedPricing({ option, result, updatePricing, updateCost, travellers
     <details className={detailClass}>
       <summary className="cursor-pointer">Customer collections</summary>
       <div className="my-2 space-y-2">
-        <CustomerCollection settings={settings} result={result} onChange={customerPayments => updatePricing({ customerPayments })} />
+        <CustomerCollection settings={settings} result={result} onChange={customerPayments => updatePricing({ customerPayments, ...(usesPreTaxSplits(customerPayments) || settings.collectionPricingVersion ? { collectionPricingVersion: 1 } : {}) })} />
         {settings.customerPayments?.some(payment => payment.mode === 'Cash') && <div className="max-w-md">
           <CompactField label="Other cash from the same customer (INR)" numeric value={settings.relatedCash ?? ''}
             placeholder="Leave blank if none" onChange={relatedCash => updatePricing({ relatedCash })} />
           <p className={styles.pricingNote}>Only additional cash for the same day, transaction or event. The Cash row above is counted automatically.</p>
         </div>}
+        <h3 className="font-medium">Customer statutory tax assessment</h3>
+        <p className={styles.pricingNote}>Assess the full sale after applicable discounts. Payment method does not determine tax treatment.</p>
+        <div className={gridClass}>
+          <CustomerTaxFields name="GST" tax={customerTerms.gst} update={gst => updateTerms({ gst })} />
+          <CustomerTaxFields name="TCS" tax={customerTerms.tcs} update={tcs => updateTerms({ tcs })} />
+          {customerTerms.tcs.applies && <div className="space-y-2">
+            <TaxCheckbox label="Include GST in customer TCS base" checked={customerTerms.tcsOnGst} onChange={tcsOnGst => updateTerms({ tcsOnGst })} />
+            {customerTerms.tcsOnGst && <CompactField label="GST excluded from TCS base (INR)" numeric value={customerTerms.gstExcludedFromTcs}
+              onChange={gstExcludedFromTcs => updateTerms({ gstExcludedFromTcs })} />}
+          </div>}
+        </div>
+        {collection?.statutory && <>
+          <p className={styles.pricingNote}>Assessed GST {fmt(collection.statutory.gst)} · Assessed TCS {fmt(collection.statutory.tcs)}</p>
+          <div className={gridClass}>
+            <CompactField label="GST settled (INR)" numeric value={taxSettlement.gst} onChange={gst => updateSettlement({ gst })} />
+            <CompactField label="TCS remitted (INR)" numeric value={taxSettlement.tcs} onChange={tcs => updateSettlement({ tcs })} />
+            <CompactField label="Challan or credit references" value={taxSettlement.reference} onChange={reference => updateSettlement({ reference })} />
+          </div>
+          {settlement && <p className={styles.pricingNote}>Reserve outstanding GST {fmt(settlement.gstOutstanding)} · TCS {fmt(settlement.tcsOutstanding)}</p>}
+          {collection.reconciled && result.collectionIssues.length === 0 && <TaxCheckbox
+            label="Confirm cleared receipts, cash compliance, supplier costs, expenses and statutory reserves"
+            checked={settings.reconciliationKey === result.reconciliationKey}
+            onChange={checked => updatePricing({ reconciliationKey: checked ? result.reconciliationKey : '' })} />}
+        </>}
       </div>
     </details>
     <details className={detailClass}>
@@ -640,7 +708,6 @@ function AdvancedPricing({ option, result, updatePricing, updateCost, travellers
         <CompactField label="Direct expenses (INR)" placeholder="Leave blank if none" numeric value={settings.directExpenses ?? ''} onChange={directExpenses => updatePricing({ directExpenses })} />
       </div>
       <p className={styles.pricingNote}>Supplier outflow {fmt(supplierTotals.payable)} · Non-recoverable GST {fmt(supplierTotals.nonRecoverableGst)} · Supplier TCS reserved {fmt(supplierTotals.tcs)}</p>
-      <p className={styles.pricingNote}>Customer GST reserved {fmt(paise(result.gst))} · Customer TCS reserved {fmt(paise(result.tcs))}</p>
       <h3 className="mt-2 font-medium">Company Corpus only</h3>
       {(settings.tcsRecoveries ?? []).map(entry => <div key={entry.id} className={gridClass}>
         <CompactField label="Recovery reference" placeholder="Actual refund or credit reference" value={entry.reference} onChange={reference => updatePricing({ tcsRecoveries: settings.tcsRecoveries?.map(row => row.id === entry.id ? { ...row, reference } : row) })} />
@@ -834,13 +901,8 @@ export default function PricingCalculator({ reviewQuote }: { reviewQuote?: Prici
           const hasAdditionalServices = option.costs.some(cost => cost.category === 'additional')
           const supplierReady = (option.costs?.length ?? 0) > 0 && result.incompleteRows === 0
           const amount = (value: number) => !result.ready || !Number.isFinite(value) ? 'Pending'
-            : result.discount > 0 ? preciseMoney.format(value) : money(value)
-          const estimatedTaxes = result.collection ? (result.collection.gst + result.collection.tcs) / 100 : null
-          const previewPrice = (beforeTax: number, withQuoteTaxes: number) => {
-            if (!showTaxes) return beforeTax
-            if (estimatedTaxes === null || result.totalWithFlights <= 0) return withQuoteTaxes
-            return beforeTax + estimatedTaxes * beforeTax / result.totalWithFlights
-          }
+            : preciseMoney.format(value)
+          const previewPrice = (beforeTax: number, withTaxes: number) => showTaxes ? withTaxes : beforeTax
           return (
             <section key={option.id} className={styles.visiblePricingOption}>
               <div className={styles.pricingTitle}>
@@ -865,7 +927,9 @@ export default function PricingCalculator({ reviewQuote }: { reviewQuote?: Prici
               {result.financialIssues.length > 0 && <p role="alert" className={styles.pricingAlert}>{result.financialIssues.join(' ')}</p>}
               {result.collectionIssues.length > 0 && <div role="alert" className={styles.pricingAlert}>
                 {result.collectionIssues.map(issue => <p key={issue}>{issue}</p>)}
-                {reviewQuote && <p>You can still open the local itinerary preview. It uses quote taxes.</p>}
+                {(!!result.collection?.gstShortfall || !!result.collection?.tcsShortfall) &&
+                  <p>Statutory shortfall · GST {preciseMoney.format((result.collection.gstShortfall ?? 0) / 100)} · TCS {preciseMoney.format((result.collection.tcsShortfall ?? 0) / 100)}</p>}
+                {reviewQuote && <p>You can still open the local itinerary preview. It shows the illustrative collection amounts.</p>}
               </div>}
               {!result.ready && <p role="alert" className={styles.pricingAlert}>Pricing pending: {option.costs?.length ? `${result.incompleteRows} incomplete supplier row(s)` : 'no supplier costs entered'}{!result.validPercentages ? ' · Check markup percentage.' : ''}. Complete costs, quantities and INR rates before saving prices.</p>}
               <div className={styles.moneyColumns}>
@@ -882,32 +946,38 @@ export default function PricingCalculator({ reviewQuote }: { reviewQuote?: Prici
                 </div>
                 <div className={styles.moneyPanel}>
                   <h3>Cost → selling price</h3>
+                  <div className={styles.finalPrice}><span>Projected distributable profit</span><strong>{result.distributable === null
+                    ? 'On hold' : preciseMoney.format(result.distributable / 100)}</strong></div>
+                  {result.distributable !== null && result.supplierTotals.payable > 0 && result.collectionBase > 0 &&
+                    <p className={styles.pricingNote}>{(result.distributable / result.supplierTotals.payable * 100).toFixed(2)}% distributable return on supplier outflow · {(result.distributable / result.collectionBase * 100).toFixed(2)}% distributable margin</p>}
                   <div className={styles.sheetScroll}>
                     <table className={`${styles.sheetTable} ${styles.moneyTable}`} aria-label={`Selling price calculation for ${option.name}`}>
                       <thead><tr><th scope="col">Calculation</th><th scope="col">Amount ₹</th></tr></thead>
                       <tbody>
                         <tr><th scope="row">Non-flight supplier cost</th><td>{amount(result.eligibleSupplier)}</td></tr>
                         <tr><th scope="row">+ Package markup ({settings.markupPct || '0'}%)</th><td>{amount(result.packageMarkup)}</td></tr>
+                        {paise(result.packageAdjustment) !== 0 && <tr><th scope="row">{settings.agreedPackagePrice === undefined ? 'Bundled visa adjustment' : 'Agreed package price adjustment'}</th><td>{amount(result.packageAdjustment)}</td></tr>}
                         <tr className={styles.ledgerSubtotal}><th scope="row">Original package price</th><td>{amount(result.originalSellingPrice)}</td></tr>
                         {result.discount > 0 && <tr><th scope="row">Discount ({(result.discount / result.originalSellingPrice * 100).toFixed(2)}%)</th><td>−{amount(result.discount)}</td></tr>}
-                        <tr><th scope="row">Actual tax-exclusive markup</th><td>{result.ready && result.actualMarkup !== null ? `${result.actualMarkup.toFixed(2)}%` : '—'}</td></tr>
-                        <tr><th scope="row">Operating profit{result.profit.margin !== null && ` · ${result.profit.margin.toFixed(2)}% margin`}</th><td>{amount(result.actualProfit)}</td></tr>
-                        <tr><th scope="row">Distributable profit · projected</th><td>{supplierReady && result.profit.valid ? preciseMoney.format(result.profit.distributable / 100) : 'Pending'}</td></tr>
+                        <tr><th scope="row">Tax-exclusive markup on eligible buying cost</th><td>{result.ready && result.actualMarkup !== null ? `${result.actualMarkup.toFixed(2)}%` : '—'}</td></tr>
+                        <tr><th scope="row">Operating surplus{result.profit.margin !== null && ` · ${result.profit.margin.toFixed(2)}% margin`}</th><td>{amount(result.actualProfit)}</td></tr>
+                        <tr><th scope="row">Projected cash surplus before any additional tax or expenses</th><td>{result.ready && result.profit.valid ? preciseMoney.format(result.profit.projectedCash / 100) : 'Pending'}</td></tr>
+                        <tr><th scope="row">Projected return on supplier cash outflow</th><td>{result.ready && result.profit.valid && result.cashReturn !== null ? `${result.cashReturn.toFixed(2)}%` : 'Pending'}</td></tr>
                         <tr className={styles.ledgerSubtotal}><th scope="row">Revised package price</th><td>{amount(result.sellingSubtotal)}</td></tr>
                         <tr><th scope="row">+ Flights</th><td>{amount(result.flightsSellingPrice)}</td></tr>
                         <tr className={styles.ledgerSubtotal}><th scope="row">Before taxes · with flights</th><td>{amount(result.totalWithFlights)}</td></tr>
-                        <tr><th scope="row">+ GST</th><td>{amount(result.gst)}</td></tr>
-                        <tr><th scope="row">+ TCS</th><td>{amount(result.tcs)}</td></tr>
+                        <tr><th scope="row">Planned customer GST</th><td>{result.collection ? amount(result.gst) : 'Pending collection plan'}</td></tr>
+                        <tr><th scope="row">Planned customer TCS</th><td>{result.collection ? amount(result.tcs) : 'Pending collection plan'}</td></tr>
                       </tbody>
-                      <tfoot><tr><th scope="row">Grand total · incl. taxes</th><td>{result.ready && Number.isFinite(result.total) ? money(result.total) : 'Pending'}</td></tr></tfoot>
+                      <tfoot><tr><th scope="row">Projected customer gross payable</th><td>{result.ready && result.paymentMatches ? preciseMoney.format(result.total) : 'Pending reconciliation'}</td></tr></tfoot>
                     </table>
                   </div>
                 </div>
                 <div className={styles.moneyPanel}>
                   <div className={styles.customerHeading}><h3>Customer prices</h3><TaxCheckbox label="Include GST & TCS" checked={showTaxes} onChange={setShowTaxes} /></div>
-                  <p className={styles.pricingNote}>{result.count} travellers · Prices below are per person · {showTaxes ? (estimatedTaxes === null ? 'Including quote taxes' : 'Including collection tax estimates') : 'Excluding taxes'}</p>
+                  <p className={styles.pricingNote}>{result.count} travellers · Prices below are per person · {showTaxes ? (result.collection ? 'Including planned collection taxes' : 'Including legacy quote taxes') : 'Excluding taxes'}</p>
                   {!result.categoryCountsValid && result.childSplitValid && result.ready && <p role="alert" className={styles.pricingAlert}>A supplier cost is assigned to a category with zero travellers. Check the counts in Package Options.</p>}
-                  {result.ready && result.categoryCountsValid ? <>
+                  {result.ready && result.categoryCountsValid && (!result.collection || result.paymentMatches) ? <>
                     <div className={styles.sheetScroll}>
                       <table className={`${styles.sheetTable} ${styles.customerMoneyTable}`} aria-label={`Customer prices for ${option.name}`}>
                         <thead><tr><th scope="col">Traveller / Pax</th><th scope="col">With flights</th><th scope="col">Without flights</th></tr></thead>
@@ -935,16 +1005,16 @@ export default function PricingCalculator({ reviewQuote }: { reviewQuote?: Prici
                           return <tr key={mode}><th scope="row">{mode === 'Bank Transfer' ? 'Bank Transfer (NEFT/RTGS)' : mode}</th><td>{preciseMoney.format(total / 100)}</td></tr>
                         })}
                         {result.collection && <>
-                          <tr><th scope="row">Estimated GST</th><td>{preciseMoney.format(result.collection.gst / 100)}</td></tr>
-                          <tr><th scope="row">Estimated TCS</th><td>{preciseMoney.format(result.collection.tcs / 100)}</td></tr>
+                          <tr><th scope="row">Planned GST</th><td>{preciseMoney.format(result.collection.gst / 100)}</td></tr>
+                          <tr><th scope="row">Planned TCS</th><td>{preciseMoney.format(result.collection.tcs / 100)}</td></tr>
                         </>}</tbody>
                         <tfoot><tr><th scope="row">Total planned collection</th><td>{preciseMoney.format((result.collection
                           ? result.collection.rows.reduce((total, row) => total + row.total, 0)
                           : paymentTotals(settings.customerPayments).total) / 100)}</td></tr></tfoot>
                       </table>
                     </div>}
-                    <div className={styles.finalPrice}><span>Customer total · with flights<small>{showTaxes ? (estimatedTaxes === null ? 'Including quote GST & TCS' : 'Including estimated GST & TCS') : 'Excluding GST & TCS'}</small></span><strong>{money(previewPrice(result.totalWithFlights, result.total))}</strong></div>
-                  </> : <p className={styles.pricingAlert}>Complete supplier amounts and traveller categories to display customer prices.</p>}
+                    <div className={styles.finalPrice}><span>Customer total · with flights<small>{showTaxes ? (result.collection ? 'Including planned GST & TCS' : 'Including legacy quote taxes') : 'Excluding GST & TCS'}</small></span><strong>{preciseMoney.format(previewPrice(result.totalWithFlights, result.total))}</strong></div>
+                  </> : <p className={styles.pricingAlert}>Complete supplier amounts, traveller categories and collection splits to display customer prices.</p>}
                   <p className={styles.pricingNote}>Group costs split equally; per-person costs follow their pax category. Totals use unrounded amounts.</p>
                 </div>
               </div>

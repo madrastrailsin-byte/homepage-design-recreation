@@ -21,7 +21,15 @@ export function pricingFingerprint(options: unknown, travellers: unknown): strin
     }
     if (option.pricing && typeof option.pricing === 'object') {
       const pricing = { ...option.pricing }
-      for (const field of ['customerPayments', 'relatedCash', 'directExpenses', 'tcsRecoveries']) delete pricing[field]
+      for (const field of ['relatedCash', 'directExpenses', 'tcsRecoveries', 'reconciliationKey', 'taxSettlement']) delete pricing[field]
+      if (pricing.collectionPricingVersion === 1 && Array.isArray(pricing.customerPayments)) {
+        pricing.customerPayments = pricing.customerPayments.map((payment: Record<string, unknown>) => {
+          const planned = { ...payment }
+          delete planned.received
+          delete planned.receiptReference
+          return planned
+        })
+      } else delete pricing.customerPayments
       if (Object.keys(pricing).length || Object.keys(option.pricing).length === 0) pricedOption.pricing = pricing
       else delete pricedOption.pricing
     }
