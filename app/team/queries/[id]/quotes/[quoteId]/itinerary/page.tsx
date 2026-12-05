@@ -1,11 +1,17 @@
 import { notFound, redirect } from 'next/navigation'
 import { createSupabaseSessionClient } from '../../../../../../../lib/supabase/session'
 import ItineraryBuilder from './ItineraryBuilder'
+import PricingReviewItinerary from './PricingReviewItinerary'
+import { pricingReviewQuote } from '../pricing/pricingReviewQuote'
 
 export default async function ItineraryPage({ params }: {
   params: Promise<{ id: string; quoteId: string }>
 }) {
   const { id, quoteId } = await params
+  if (process.env.NODE_ENV === 'development' && process.env.CRM_PRICING_REVIEW === '1' &&
+    id === pricingReviewQuote.queryId && quoteId === pricingReviewQuote.id) {
+    return <PricingReviewItinerary pricingHref={`/team/queries/${id}/quotes/${quoteId}/pricing`} />
+  }
   const supabase = await createSupabaseSessionClient()
   const { data: { user }, error } = await supabase.auth.getUser()
   if (error || !user) redirect('/team/login')

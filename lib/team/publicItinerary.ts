@@ -22,6 +22,8 @@ export type PublicOption = {
     totalWithoutFlights: number
     gst?: number
     tcs?: number
+    gstRate?: number
+    tcsRate?: number
     perPerson: PublicOptionPrice['perPerson']
   }
 }
@@ -130,6 +132,8 @@ export function buildPublicPayload(draft: DraftInput, query: QueryInput, quote: 
         totalWithoutFlights: positiveMoney(price.totalWithoutFlights),
         ...(typeof price.gst === 'number' ? { gst: positiveMoney(price.gst) } : {}),
         ...(typeof price.tcs === 'number' ? { tcs: positiveMoney(price.tcs) } : {}),
+        ...(typeof price.gstRate === 'number' ? { gstRate: positiveMoney(price.gstRate) } : {}),
+        ...(typeof price.tcsRate === 'number' ? { tcsRate: positiveMoney(price.tcsRate) } : {}),
         perPerson: price.perPerson.map(p => ({
           label: clean(p.label), count: p.count,
           withFlights: positiveMoney(p.withFlights),

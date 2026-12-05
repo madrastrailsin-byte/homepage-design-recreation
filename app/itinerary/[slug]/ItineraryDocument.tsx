@@ -94,7 +94,7 @@ export function itineraryCoverUrl(value: unknown): string {
   return photoUrl(value) || '/images/itinerary-default-cover.jpg'
 }
 
-export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) {
+export default function ItineraryDocument({ p, basePricePreview = false }: { p: PublicItineraryPayload; basePricePreview?: boolean }) {
   const expired = Boolean(p.validityDate && p.validityDate < todayIndia())
   const days = p.days.length
   const quotedNights = stayNights(p)
@@ -275,7 +275,8 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
                 const legacyLand = prices.packageLines === undefined && discount === 0
                 const landUnit = (person: typeof people[number]) =>
                   legacyLand ? person.landBeforeTax : person.originalLandPerPerson
-                const landLine = priceLines.find(line => line.label === 'Land package')
+                const bundledPackage = priceLines.length === 1 && priceLines[0].label === 'Package cost'
+                const landLine = priceLines.find(line => line.label === 'Land package' || bundledPackage)
                 const allocations = people.reduce((sum, person) =>
                   sum + (landUnit(person) ?? 0) * person.count, 0)
                 const landTotal = legacyLand ? land : hasBreakdown ? landLine?.amount : undefined
@@ -289,7 +290,7 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
                       const adult = /^adult$/i.test(person.label.trim())
                       landRows.push(
                         {
-                          label: adult ? 'Land package cost per person' : 'Land package cost per person · ' + travellerLabel(person.label, 1),
+                          label: `${bundledPackage ? 'Package cost per person' : 'Land package cost per person'}${adult ? '' : ' · ' + travellerLabel(person.label, 1)}`,
                           value: intermediateInr.format(landUnit(person)!),
                         },
                         {
@@ -299,7 +300,7 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
                       )
                     }
                   }
-                  landRows.push({ label: 'Total Land Package Cost', value: intermediateInr.format(landTotal), kind: 'subtotal' })
+                  landRows.push({ label: bundledPackage ? 'Total package cost before taxes' : 'Total Land Package Cost', value: intermediateInr.format(landTotal), kind: 'subtotal' })
                 }
 
                 const services = hasBreakdown ? priceLines.filter(line => line !== landLine && line.amount > 0)
@@ -311,8 +312,8 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
                   ...services.map(({ label, amount }) => ({ label, value: intermediateInr.format(amount) })),
                   ...(flightCost > 0 ? [{ label: 'Flights', value: intermediateInr.format(flightCost) }] : []),
                   ...(discount > 0 ? [{ label: discountLabel, value: intermediateInr.format(-discount) }] : []),
-                  ...((gst ?? 0) > 0 ? [{ label: <>GST (5%)</>, value: intermediateInr.format(gst!), kind: 'tax' as const }] : []),
-                  ...((tcs ?? 0) > 0 ? [{ label: <>TCS (2%)</>, value: intermediateInr.format(tcs!), kind: 'tax' as const }] : []),
+                  ...((gst ?? 0) > 0 ? [{ label: `GST (${prices.gstRate ?? 5}%)`, value: intermediateInr.format(gst!), kind: 'tax' as const }] : []),
+                  ...((tcs ?? 0) > 0 ? [{ label: `TCS (${prices.tcsRate ?? 2}%)`, value: intermediateInr.format(tcs!), kind: 'tax' as const }] : []),
                   ...(Math.abs(rounding) >= 0.01 ? [{ label: 'Rounding adjustment', value: intermediateInr.format(rounding) }] : []),
                 ]
 
@@ -333,7 +334,7 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
                         </tr>}
                       </tbody>
                       <tfoot><tr className={styles.totalRow}>
-                        <th scope="row" colSpan={3}>Final package cost</th>
+                        <th scope="row" colSpan={3}>{basePricePreview ? 'Package cost before taxes' : 'Final package cost'}</th>
                         <td>{priceLabel(finalInr)}</td>
                       </tr></tfoot>
                     </table>
@@ -350,11 +351,13 @@ export default function ItineraryDocument({ p }: { p: PublicItineraryPayload }) 
                     ) : <p className={styles.priceNote}>Detailed price breakdown requires refreshed pricing.</p>}
                     <dl className={styles.mobilePriceTotal}>
                       <div className={styles.mobilePriceRow}>
-                        <dt>Final package cost</dt><dd>{priceLabel(finalInr)}</dd>
+                        <dt>{basePricePreview ? 'Package cost before taxes' : 'Final package cost'}</dt><dd>{priceLabel(finalInr)}</dd>
                       </div>
                     </dl>
                   </div>
-                  <p className={styles.priceNote}>Airfare, exchange rates and statutory taxes are subject to change until confirmation.</p>
+                  <p className={styles.priceNote}>{basePricePreview
+                    ? 'GST and TCS are additional, where applicable.'
+                    : 'Airfare, exchange rates and statutory taxes are subject to change until confirmation.'}</p>
                 </article>
               })}
             </div>

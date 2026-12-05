@@ -14,6 +14,7 @@ const prices = z.object({
   packageLines: z.array(z.object({ label: text, amount: money })).optional(),
   landBeforeTax: money.optional(), flightsBeforeTax: money.optional(),
   totalWithFlights: money, totalWithoutFlights: money, gst: money.optional(), tcs: money.optional(),
+  gstRate: money.max(100).optional(), tcsRate: money.max(100).optional(),
   perPerson: z.array(person),
 })
 const day = z.object({

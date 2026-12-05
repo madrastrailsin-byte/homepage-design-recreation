@@ -10,7 +10,22 @@ export function pricingFingerprint(options: unknown, travellers: unknown): strin
       delete pricedHotel.roomCategory
       return pricedHotel
     })
-    return { ...option, hotels }
+    const pricedOption = { ...option, hotels }
+    if (Array.isArray(option.costs) && option.costs.some((cost: Record<string, unknown> | null) => cost && 'supplierTerms' in cost)) {
+      pricedOption.costs = option.costs.map((cost: Record<string, unknown> | null) => {
+        if (!cost || !('supplierTerms' in cost)) return cost
+        const pricedCost = { ...cost }
+        delete pricedCost.supplierTerms
+        return pricedCost
+      })
+    }
+    if (option.pricing && typeof option.pricing === 'object') {
+      const pricing = { ...option.pricing }
+      for (const field of ['customerPayments', 'relatedCash', 'directExpenses', 'tcsRecoveries']) delete pricing[field]
+      if (Object.keys(pricing).length || Object.keys(option.pricing).length === 0) pricedOption.pricing = pricing
+      else delete pricedOption.pricing
+    }
+    return pricedOption
   }) : options
   const source = JSON.stringify({ options: pricedOptions, travellers }, (_key, value: unknown) => {
     if (value && typeof value === 'object' && !Array.isArray(value)) {
@@ -51,6 +66,8 @@ export type PublicOptionPrice = {
   totalWithoutFlights: number
   gst?: number
   tcs?: number
+  gstRate?: number
+  tcsRate?: number
   perPerson: CustomerPrice[]
 }
 

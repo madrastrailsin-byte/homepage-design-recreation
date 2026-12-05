@@ -14,10 +14,11 @@ type QuoteShape = {
   updatedAt?: string
 }
 
-export function useTeamQuote<T extends QuoteShape>(queryId: string, quoteId: string) {
+export function useTeamQuote<T extends QuoteShape>(queryId: string, quoteId: string, reviewQuote?: T) {
   const supabase = useMemo(() => createSupabaseBrowserClient(), [])
   const [quote, setQuote] = useState<T | null>(null)
   const [loaded, setLoaded] = useState(false)
+  const reviewKey = reviewQuote ? `crm-pricing-review-v3:${queryId}:${quoteId}` : null
   const [message, setMessage] = useState('')
   const latest = useRef<T | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -31,6 +32,17 @@ export function useTeamQuote<T extends QuoteShape>(queryId: string, quoteId: str
     timer.current = null
     const snapshot = latest.current
     if (!snapshot) return false
+    if (reviewKey) {
+      try {
+        sessionStorage.setItem(reviewKey, JSON.stringify(snapshot))
+        dirty.current = false
+        setMessage('Local sample saved.')
+        return true
+      } catch {
+        setMessage('Local sample could not be saved in this browser.')
+        return false
+      }
+    }
     const currentVersion = version.current
     const operation = queue.current.then(async () => {
       if (!serverRevision.current) throw new Error('Reload the quotation before saving.')
@@ -64,7 +76,7 @@ export function useTeamQuote<T extends QuoteShape>(queryId: string, quoteId: str
       setMessage(error instanceof Error ? `Save failed: ${error.message}` : 'Save failed.')
       return false
     }
-  }, [queryId, quoteId, supabase])
+  }, [queryId, quoteId, supabase, reviewKey])
 
   const saveQuote = useCallback((next: T) => {
     latest.current = next
@@ -79,6 +91,17 @@ export function useTeamQuote<T extends QuoteShape>(queryId: string, quoteId: str
   useEffect(() => {
     let active = true
     async function load() {
+      if (reviewQuote && reviewKey) {
+        let initial = reviewQuote
+        try {
+          const saved = sessionStorage.getItem(reviewKey)
+          if (saved) initial = JSON.parse(saved) as T
+        } catch { /* Use the original sample. */ }
+        latest.current = initial
+        setQuote(initial)
+        setLoaded(true)
+        return
+      }
       const { data, error } = await supabase.from('team_vendor_quotes')
         .select('id, query_id, vendor_name, title, options, travellers, updated_at, fx_overrides')
         .eq('id', quoteId)
@@ -125,7 +148,7 @@ export function useTeamQuote<T extends QuoteShape>(queryId: string, quoteId: str
       active = false
       if (timer.current) void flush()
     }
-  }, [queryId, quoteId, supabase, flush])
+  }, [queryId, quoteId, supabase, flush, reviewQuote, reviewKey])
 
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => {
