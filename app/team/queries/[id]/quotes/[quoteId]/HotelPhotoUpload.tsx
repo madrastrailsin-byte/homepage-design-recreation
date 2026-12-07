@@ -1,5 +1,6 @@
 'use client'
 
+import styles from './PackageOptionsLayout.module.css'
 import { useRef, useState, useEffect } from 'react'
 import { createSupabaseBrowserClient } from '@/lib/supabase/browser'
 
@@ -46,22 +47,26 @@ export default function HotelPhotoUpload({ quoteId, imageUrl, onChange }: {
     }
   }
 
-  return <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-    {imageUrl && <img src={imageUrl} alt="Hotel photograph" className="h-14 w-20 rounded object-cover" />}
-    <input ref={input} type="file" hidden
-      accept="image/jpeg,image/png,image/webp"
-      onChange={event => {
-        const file = event.target.files?.[0]
-        if (file) void upload(file)
-        event.target.value = ''
-      }} />
-    <button type="button" disabled={busy} onClick={() => input.current?.click()}>
-      {busy ? 'Uploading…' : imageUrl ? 'Replace photo' : '+ Hotel photo'}
-    </button>
-    {imageUrl && <button type="button" disabled={busy} onClick={async () => {
-      try { await latest.current('') }
-      catch { setMessage('Unable to save removal.') }
-    }}>Remove photo</button>}
-    {message && <span role="alert">{message}</span>}
-  </div>
+  return (
+    <div className={styles.photo}>
+      {imageUrl ? <img src={imageUrl} alt="Hotel photograph" /> : <span className={styles.photoPlaceholder}>No photo</span>}
+      <input ref={input} type="file" hidden
+        accept="image/jpeg,image/png,image/webp"
+        onChange={event => {
+          const file = event.target.files?.[0]
+          if (file) void upload(file)
+          event.target.value = ''
+        }} />
+      <div className={styles.photoActions}>
+        <button type="button" disabled={busy} onClick={() => input.current?.click()}>
+          {busy ? 'Uploading…' : imageUrl ? 'Replace photo' : 'Add photo'}
+        </button>
+        {imageUrl && <button type="button" disabled={busy} onClick={async () => {
+          try { await latest.current('') }
+          catch { setMessage('Unable to save removal.') }
+        }}>Remove photo</button>}
+      </div>
+      {message && <span role="alert">{message}</span>}
+    </div>
+  )
 }

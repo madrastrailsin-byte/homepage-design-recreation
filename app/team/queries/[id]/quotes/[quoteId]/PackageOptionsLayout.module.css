@@ -1,0 +1,216 @@
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  align-items: start;
+  gap: 16px;
+  margin-block: 14px;
+}
+
+.quotation,
+.hotels {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.quotation {
+  padding: 10px;
+  border: 1px solid #d8d5cd;
+}
+
+.quotation h3,
+.heading h3 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.vendor,
+.heading {
+  display: flex;
+  gap: 6px;
+}
+
+.vendor {
+  flex-wrap: wrap;
+  align-items: end;
+}
+
+.vendor .field {
+  flex: 1 1 85px;
+}
+
+.field,
+.nights {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.quotationFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  text-align: center;
+}
+
+.ages {
+  grid-column: 1 / -1;
+}
+
+.ageInputs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 3px;
+}
+
+.quotation .ageInputs input {
+  width: 3.6rem;
+}
+
+.quotationFields input,
+.quotationFields select,
+.nights {
+  text-align: center;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.actions button {
+  flex: 1 1 auto;
+}
+
+.heading {
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.hotelCard {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) 3.4rem auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid #d8d5cd;
+  border-radius: 10px;
+}
+
+.hotelDetails {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.hotelMetadata {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 4px;
+}
+
+.quotation input,
+.quotation select:not([multiple]),
+.hotelCard input,
+.hotelCard select:not([multiple]) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 4px 6px;
+  border: 1px solid #d8d5cd;
+  border-radius: 6px;
+  background: #fff;
+  line-height: 1.25;
+}
+
+.quotation select:not([multiple]),
+.hotelCard select:not([multiple]) {
+  appearance: auto;
+  min-height: 0;
+}
+
+.quotationFields select:not([multiple]) {
+  text-align: center;
+  text-align-last: center;
+}
+
+.hotelCard .hotelName {
+  font-weight: 600;
+}
+
+.nights input {
+  text-align: center;
+}
+
+.quotation button,
+.hotels button {
+  padding: 4px 8px;
+  border: 1px solid #d8d5cd;
+  border-radius: 6px;
+  background: #eeece5;
+  line-height: 1.25;
+}
+
+.quotation button:disabled,
+.hotels button:disabled {
+  opacity: .55;
+}
+
+.photo {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.photo img,
+.photoPlaceholder {
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  border-radius: 5px;
+  object-fit: cover;
+}
+
+.photoPlaceholder {
+  display: grid;
+  place-items: center;
+  background: #eeece5;
+  color: #666660;
+}
+
+.photoActions {
+  display: grid;
+  gap: 2px;
+}
+
+.photoActions button {
+  padding: 2px 3px;
+}
+
+.hotels .removeHotel {
+  font-size: 17px;
+}
+
+@media (max-width: 850px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .hotelCard {
+    grid-template-columns: 4.5rem minmax(0, 1fr) 3rem auto;
+    gap: 5px;
+  }
+
+  .hotelMetadata {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

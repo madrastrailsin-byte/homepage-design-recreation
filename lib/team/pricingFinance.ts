@@ -1,6 +1,7 @@
 export const paymentModes = ['Cash', 'Bank Transfer', 'UPI', 'Card'] as const
 
 export type PaymentSplit = { id: string; mode: typeof paymentModes[number]; amount: string }
+export type SupplierPayment = PaymentSplit & { applyGst?: boolean; applyTcs?: boolean }
 export type CustomerPayment = PaymentSplit & {
   collectGst?: boolean
   collectTcs?: boolean
@@ -17,7 +18,7 @@ export type SupplierTerms = {
   tcs: Tax
   tcsOnGst: boolean
   recoverableGst: string
-  payments: PaymentSplit[]
+  payments: SupplierPayment[]
 }
 export type CustomerTax = Tax & { exempt: string; basis: string }
 export type CustomerTerms = { gst: CustomerTax; tcs: CustomerTax; tcsOnGst: boolean; gstExcludedFromTcs: string }

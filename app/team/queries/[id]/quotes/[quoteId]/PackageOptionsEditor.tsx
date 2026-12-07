@@ -1,6 +1,9 @@
 'use client'
 
-import HotelPhotoUpload from './HotelPhotoUpload'
+import { HotelCard, type Hotel } from './HotelCard'
+import layout from './PackageOptionsLayout.module.css'
+import { SupplierPaymentService } from './SupplierPaymentSplits'
+import paymentStyles from './SupplierPaymentSplits.module.css'
 
 import Link from 'next/link'
 import QueryWorkspaceHeader from '../QueryWorkspaceHeader'
@@ -9,16 +12,6 @@ import styles from '../QueryWorkspace.module.css'
 import { useParams, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { useTeamQuote } from '../../../../../../lib/team/useTeamQuote'
-
-type Hotel = {
-  roomCategory?: string
-  imageUrl?: string
-  id: string
-  city: string
-  name: string
-  stars: string
-  nights: number
-}
 
 // The last two values are retained only to recognize older locally saved rows.
 type PricingBasis = 'group' | 'adult' | 'childWithBed' | 'childWithoutBed' | 'child' | 'person'
@@ -31,7 +24,13 @@ type Travellers = {
   childAges?: Array<number | ''>
 }
 
+import {
+  supplierDefaults, supplierAmounts,
+  type SupplierTerms
+} from '../../../../../../lib/team/pricingFinance'
+
 type Cost = {
+  supplierTerms?: SupplierTerms
   id: string
   category: 'land' | 'visa' | 'insurance' | 'flight' | 'additional'
   description: string
@@ -47,6 +46,14 @@ type Cost = {
   // String preserves partially typed decimal rates and manual overrides.
   rateOverride?: string
   rateLocked?: boolean
+}
+
+const supplierPaymentServiceNames: Record<Cost['category'], string> = {
+  land: 'Land Package',
+  visa: 'Visa',
+  insurance: 'Travel Insurance',
+  flight: 'Flight',
+  additional: 'Additional Service',
 }
 
 type PackageOption = {
@@ -170,6 +177,12 @@ function CostRow({ cost, travellers, rates, onChange, onRemove, rowNumber }: {
   const automaticRate = getAutoRate(cost.currency, rates)
   const rate = getEffectiveRate(cost, rates)
   const converted = calculateInr(cost, travellers, rates)
+  const terms = cost.supplierTerms ?? supplierDefaults
+  const gst = { ...terms.gst, rate: terms.gst.rate || '5' }
+  const tcs = { ...terms.tcs, rate: terms.tcs.rate || '2' }
+  const taxes = converted === null ? null : supplierAmounts(converted, terms)
+  const setTerms = (patch: Partial<SupplierTerms>) =>
+    onChange({ supplierTerms: { ...terms, ...patch } })
   const currencyIsListed = (CURRENCIES as readonly string[]).includes(cost.currency)
   const rateValue = cost.currency === 'INR' ? '1' : cost.rateOverride !== undefined
     ? cost.rateOverride : automaticRate === null ? '' : String(Number(automaticRate.toFixed(6)))
@@ -221,7 +234,22 @@ function CostRow({ cost, travellers, rates, onChange, onRemove, rowNumber }: {
         {cost.rateOverride !== undefined && cost.currency !== 'INR' && !cost.rateLocked && <button type="button" className={styles.rateReset}
           onClick={() => onChange({ rateOverride: undefined })} aria-label={`Use automatic rate ${rowNumber}`}>Auto</button>}
       </td>
+      <td>
+        <input type="checkbox" className={styles.supplierTaxCheck}
+          aria-label="Apply supplier GST"
+          checked={gst.applies}
+          onChange={e => setTerms({gst:{...gst,applies:e.target.checked}})} />
+      </td>
+      <td>
+        <input type="checkbox" className={styles.supplierTaxCheck}
+          aria-label="Apply supplier TCS"
+          checked={tcs.applies}
+          onChange={e => setTerms({tcs:{...tcs,applies:e.target.checked}})} />
+      </td>
       <td className={styles.lineTotal}>{converted === null ? <span title={quantity === null ? 'Enter a valid quantity / category' : rate === null ? 'Enter a valid INR rate' : 'Enter a valid unit cost'}>Pending</span> : formatInr(converted)}</td>
+      <td className={styles.lineTotal}>
+        {taxes && Number.isFinite(taxes.payable) ? formatInr(taxes.payable / 100) : 'Pending'}
+      </td>
       <td><button type="button" className={styles.removeCell} onClick={onRemove} aria-label={`Remove cost ${rowNumber}`}>×</button></td>
     </tr>
   )
@@ -230,11 +258,34 @@ function CostRow({ cost, travellers, rates, onChange, onRemove, rowNumber }: {
 function OptionSubtotal({ costs, travellers, rates }: {
   costs: Cost[]; travellers?: Travellers; rates: Record<string, number> | null
 }) {
-  const totals = costs.map(cost => calculateInr(cost, travellers, rates))
-  const incomplete = totals.some(total => total === null)
-  const subtotal = totals.reduce<number>((sum, total) => sum + (total ?? 0), 0)
-  return <tr><th scope="row" colSpan={7}>Total supplier cost <span className={styles.hint}>· INR, before markup &amp; taxes</span></th>
-    <td className={styles.lineTotal}>{incomplete ? 'Pending' : formatInr(subtotal)}</td><td /></tr>
+  const rows = costs.map(cost => {
+    const net = calculateInr(cost, travellers, rates)
+    return net === null ? null : {
+      net, ...supplierAmounts(net, cost.supplierTerms)
+    }
+  })
+  const pending = rows.some(row => !row || !Number.isFinite(row.payable))
+  const net = rows.reduce((sum, row) => sum + (row?.net ?? 0), 0)
+  const gst = rows.reduce((sum, row) => sum + (row?.gst ?? 0), 0)
+  const tcs = rows.reduce((sum, row) => sum + (row?.tcs ?? 0), 0)
+  const payable = rows.reduce((sum, row) => sum + (row?.payable ?? 0), 0)
+  return <tr>
+    <td colSpan={12}>
+      <div className={styles.supplierTotals}>
+        {[
+          ['Net buying cost', net],
+          ['Supplier GST', gst / 100],
+          ['Supplier TCS', tcs / 100],
+          ['Total supplier payable', payable / 100]
+        ].map(([label, amount]) => (
+          <div key={String(label)}>
+            <span>{label}</span>
+            <strong>{pending ? 'Pending' : formatInr(Number(amount))}</strong>
+          </div>
+        ))}
+      </div>
+    </td>
+  </tr>
 }
 
 import AiQuotationImport from './AiQuotationImport'
@@ -521,6 +572,100 @@ export default function PackageOptionsEditor({ queryId, quotationId, queryContex
   }
 
   const options = quote.options || []
+  const quotationDetails = (
+    <section className={layout.quotation}>
+      <h3>Quotation Details</h3>
+      <div className={layout.vendor}>
+        <label className={layout.field}>Vendor name
+          <input value={quote.vendorName} required aria-label="Vendor name"
+            onChange={event => saveQuote({ ...quote, vendorName: event.target.value })} />
+        </label>
+        <button type="button"
+          disabled={manualSaving}
+          onClick={async () => {
+            setManualSaving(true)
+            try { await flush() }
+            finally { setManualSaving(false) }
+          }}>
+          {manualSaving ? 'Saving…' : 'Save'}
+        </button>
+      </div>
+      {quotations.length > 1 && <label className={layout.field}>Quotation
+        <select aria-label="Switch vendor quotation" value={quoteId} disabled={vendorBusy}
+          onChange={async event => {
+            const nextId = event.target.value
+            if (await flush()) router.push(`/team/queries/${encodeURIComponent(id)}/quotes/${encodeURIComponent(nextId)}`)
+          }}>
+          {quotations.map(item => <option key={item.id} value={item.id}>{item.id === quoteId ? quote.vendorName : item.vendor_name}{item.selected ? ' · Preferred' : ''}</option>)}
+        </select>
+      </label>}
+      {onPreferQuotation && (quotations.length > 1 || !quotations.some(item => item.id === quoteId && item.selected)) && <button type="button"
+        disabled={vendorBusy || quotations.some(item => item.id === quoteId && item.selected)}
+        onClick={async () => {
+          setVendorBusy(true)
+          try { if (await flush()) await onPreferQuotation(quoteId) } finally { setVendorBusy(false) }
+        }}>{quotations.some(item => item.id === quoteId && item.selected) ? 'Preferred for client ✓' : 'Use for client'}</button>}
+      <div className={layout.quotationFields}>
+        <label className={layout.field}>Adults
+          <input type="number" min={0} step={1} value={quote.travellers?.adults ?? 0}
+            onChange={event => updateTravellers({ adults: Math.max(0, Math.floor(Number(event.target.value) || 0)) })} />
+        </label>
+        <label className={layout.field}>Children
+          <input type="number" min={0} step={1} value={quote.travellers?.children ?? 0}
+            onChange={event => updateTravellers({ children: Math.max(0, Math.floor(Number(event.target.value) || 0)) })} />
+        </label>
+        <div className={layout.ages}>
+          Child ages
+          <div className={layout.ageInputs}>
+            {(quote.travellers?.children ?? 0) === 0 ? <span className={styles.hint}>—</span> :
+              Array.from({ length: quote.travellers?.children ?? 0 }, (_, index) => <input key={index}
+                aria-label={`Child ${index + 1} age`} title={ageCategory(quote.travellers?.childAges?.[index] ?? '')}
+                type="number" min={0} max={17} step={1} placeholder="Age" value={quote.travellers?.childAges?.[index] ?? ''}
+                onChange={event => updateChildAge(index, event.target.value)} />)}
+          </div>
+        </div>
+        <label className={layout.field}>Currency
+          <select aria-label="Reference currency" value={referenceCurrency} onChange={event => setReferenceCurrency(event.target.value)}>
+            {CURRENCIES.map(code => <option key={code} value={code}>{code}</option>)}
+          </select>
+        </label>
+        <label className={layout.field}>ROE to INR
+          <input aria-label="Reference INR rate" type="number" min="0.0000001" step="any" disabled={referenceCurrency === 'INR'}
+            placeholder={fx.status === 'loading' ? 'Loading…' : 'Enter rate'}
+            value={referenceCurrency === 'INR' ? '1' : referenceRates[referenceCurrency] ?? (getAutoRate(referenceCurrency, fx.rates)?.toFixed(6) ?? '')}
+            title={`Apply a manual INR rate to all ${referenceCurrency} cost rows in this quotation`}
+            onChange={event => save(quote.options ?? [], undefined, {
+              ...referenceRates,
+              [referenceCurrency]: event.target.value
+            })} />
+        </label>
+      </div>
+      <div className={layout.actions}>
+        <button type="button" onClick={() => setShowImport(value => !value)}>
+          {showImport ? 'Close import' : 'Import with AI'}
+        </button>
+        {onCreateQuotation && <button type="button" disabled={vendorBusy} aria-expanded={addingVendor}
+          onClick={() => setAddingVendor(value => !value)}>
+          {addingVendor ? 'Cancel' : 'Another Quotation'}
+        </button>}
+      </div>
+      {addingVendor && <form className={layout.vendor} onSubmit={async event => {
+        event.preventDefault()
+        if (!nextVendor.trim() || vendorBusy || !onCreateQuotation) return
+        setVendorBusy(true)
+        try {
+          if (await flush()) {
+            if (await onCreateQuotation(nextVendor)) { setAddingVendor(false); setNextVendor('') }
+          }
+        } finally { setVendorBusy(false) }
+      }}>
+        <label className={layout.field}>Additional vendor name<input required value={nextVendor} onChange={event => setNextVendor(event.target.value)} /></label>
+        <button type="submit" disabled={vendorBusy}>{vendorBusy ? 'Saving…' : 'Add quotation'}</button>
+      </form>}
+      {message && <p role="status" className={styles.hint}>{message}</p>}
+      {workspaceMessage && <p role="alert" className={styles.hint}>{workspaceMessage}</p>}
+    </section>
+  )
 
   return (
     <main className={`${styles.editor} ${styles.sheetEditor}`}>
@@ -549,102 +694,14 @@ export default function PackageOptionsEditor({ queryId, quotationId, queryContex
             if (await flush()) router.push(`/team/queries/${encodeURIComponent(id)}/quotes/${encodeURIComponent(quoteId)}/itinerary`)
           }} />
 
-        <div className={styles.panel}>
-          <div className={styles.vendorBar}>
-            <label>Vendor name <span className={styles.hint}>(internal)</span>
-              <input value={quote.vendorName} required aria-label="Vendor name"
-                onChange={event => saveQuote({ ...quote, vendorName: event.target.value })} />
-            </label>
-            {quotations.length > 1 && <label>Quotation
-              <select aria-label="Switch vendor quotation" value={quoteId} disabled={vendorBusy}
-                onChange={async event => {
-                  const nextId = event.target.value
-                  if (await flush()) router.push(`/team/queries/${encodeURIComponent(id)}/quotes/${encodeURIComponent(nextId)}`)
-                }}>
-                {quotations.map(item => <option key={item.id} value={item.id}>{item.id === quoteId ? quote.vendorName : item.vendor_name}{item.selected ? ' · Preferred' : ''}</option>)}
-              </select>
-            </label>}
-            {onPreferQuotation && (quotations.length > 1 || !quotations.some(item => item.id === quoteId && item.selected)) && <button type="button"
-              disabled={vendorBusy || quotations.some(item => item.id === quoteId && item.selected)}
-              onClick={async () => {
-                setVendorBusy(true)
-                try { if (await flush()) await onPreferQuotation(quoteId) } finally { setVendorBusy(false) }
-              }}>{quotations.some(item => item.id === quoteId && item.selected) ? 'Preferred for client ✓' : 'Use for client'}</button>}
-            <button type="button"
-              disabled={manualSaving}
-              className={styles.sheetButton}
-              onClick={async () => {
-                setManualSaving(true)
-                try { await flush() }
-                finally { setManualSaving(false) }
-              }}>
-              {manualSaving ? 'Saving…' : 'Save'}
-            </button>
-            <span role="status" className={styles.hint}>{message}</span>
-            {onCreateQuotation && <button type="button" disabled={vendorBusy} onClick={() => setAddingVendor(value => !value)}>
-              {addingVendor ? 'Cancel' : '+ Another quotation'}
-            </button>}
-          </div>
-          {addingVendor && <form className={styles.vendorBar} onSubmit={async event => {
-            event.preventDefault()
-            if (!nextVendor.trim() || vendorBusy || !onCreateQuotation) return
-            setVendorBusy(true)
-            try {
-              if (await flush()) {
-                if (await onCreateQuotation(nextVendor)) { setAddingVendor(false); setNextVendor('') }
-              }
-            } finally { setVendorBusy(false) }
-          }}>
-            <label>Additional vendor name<input required value={nextVendor} onChange={event => setNextVendor(event.target.value)} /></label>
-            <button type="submit" disabled={vendorBusy}>{vendorBusy ? 'Saving…' : 'Add quotation'}</button>
-          </form>}
-        </div>
-        {workspaceMessage && <p role="alert" className="mt-2 text-sm">{workspaceMessage}</p>}
-        <div className={styles.sheetScroll}>
-          <table className={`${styles.sheetTable} ${styles.queryDetails}`} aria-label="Query details">
-            <thead><tr><th scope="col">Adults</th><th scope="col">Children</th><th scope="col">Child ages</th><th scope="col">Exchange rate → INR</th><th scope="col">Quotation import</th></tr></thead>
-            <tbody><tr>
-              <td><input aria-label="Adults" type="number" min={0} step={1} value={quote.travellers?.adults ?? 0}
-                onChange={event => updateTravellers({ adults: Math.max(0, Math.floor(Number(event.target.value) || 0)) })} /></td>
-              <td><input aria-label="Children" type="number" min={0} step={1} value={quote.travellers?.children ?? 0}
-                onChange={event => updateTravellers({ children: Math.max(0, Math.floor(Number(event.target.value) || 0)) })} /></td>
-              <td><div className={styles.childAges}>
-                {(quote.travellers?.children ?? 0) === 0 ? <span className={styles.hint}>—</span> :
-                  Array.from({ length: quote.travellers?.children ?? 0 }, (_, index) => <input key={index}
-                    aria-label={`Child ${index + 1} age`} title={ageCategory(quote.travellers?.childAges?.[index] ?? '')}
-                    type="number" min={0} max={17} step={1} placeholder="Age" value={quote.travellers?.childAges?.[index] ?? ''}
-                    onChange={event => updateChildAge(index, event.target.value)} />)}
-              </div></td>
-              <td><div className={styles.referenceFx}>
-                <select aria-label="Reference currency" value={referenceCurrency} onChange={event => setReferenceCurrency(event.target.value)}>
-                  {CURRENCIES.map(code => <option key={code} value={code}>{code}</option>)}
-                </select>
-                <input aria-label="Reference INR rate" type="number" min="0.0000001" step="any" disabled={referenceCurrency === 'INR'}
-                  placeholder={fx.status === 'loading' ? 'Loading…' : 'Enter rate'}
-                  value={referenceCurrency === 'INR' ? '1' : referenceRates[referenceCurrency] ?? (getAutoRate(referenceCurrency, fx.rates)?.toFixed(6) ?? '')}
-                  title={`Apply a manual INR rate to all ${referenceCurrency} cost rows in this quotation`}
-                  onChange={event => {
-                    const value = event.target.value
-                    save(quote.options ?? [], undefined, {
-                      ...referenceRates,
-                      [referenceCurrency]: value
-                    })
-                  }} />
-              </div></td>
-              <td><button type="button" className={styles.sheetButton} onClick={() => setShowImport(value => !value)}>
-                {showImport ? 'Close import' : 'Import with AI'}
-              </button></td>
-            </tr></tbody>
-          </table>
-        </div>
         <div hidden={!showImport}><AiQuotationImport queryId={id} quoteId={quoteId} onApply={applyAiDraft} /></div>
         {fx.status === 'error' && <p role="status" className={styles.hint}>Automatic rates unavailable. Enter INR rates manually.</p>}
 
         <div className={styles.packageHeading}>
-          <h2>Package Options ({options.length})</h2>
           <button type="button" onClick={addOption}>+ Add Package Option</button>
         </div>
-        {options.map(option => (
+        {!options.length && quotationDetails}
+        {options.map((option, optionIndex) => (
           <section key={option.id} className={styles.sheetOption}>
             <div className={styles.packageName}>
               <label htmlFor={`name-${option.id}`}>Package name</label>
@@ -653,34 +710,27 @@ export default function PackageOptionsEditor({ queryId, quotationId, queryContex
                 if (window.confirm('Remove this package option?')) save(options.filter(item => item.id !== option.id))
               }}>Remove option</button>
             </div>
-            <div className={styles.sheetSectionHeading}><h3>Hotels &amp; Destinations</h3>
-              <button type="button" onClick={() => addHotel(option.id)}>+ Hotel</button></div>
-            <div className={styles.sheetScroll}>
-              <table className={`${styles.sheetTable} ${styles.hotelSheet}`} aria-label={`Hotels for ${option.name}`}>
-                <thead><tr><th scope="col">City / Country</th><th scope="col">Hotel name</th><th scope="col">Category</th><th scope="col">Room Category</th><th scope="col">Nights</th><th scope="col"><span className="sr-only">Remove</span></th></tr></thead>
-                <tbody>{option.hotels.map((hotel, index) => <tr key={hotel.id}>
-                  <td><input aria-label={`City / Country ${index + 1}`} value={hotel.city} onChange={event => updateHotel(option.id, hotel.id, { city: event.target.value })} /></td>
-                  <td><input aria-label={`Hotel name ${index + 1}`} value={hotel.name} onChange={event => updateHotel(option.id, hotel.id, { name: event.target.value })} />
-                    <HotelPhotoUpload quoteId={quoteId}
-                      imageUrl={hotel.imageUrl || ''}
-                      onChange={async url => {
-                        updateHotel(option.id, hotel.id, { imageUrl: url })
-                        if (!(await flush())) throw new Error('Photo change not saved. Please retry.')
-                      }} />
-                  </td>
-                  <td><select aria-label={`Hotel category ${index + 1}`} value={hotel.stars} onChange={event => updateHotel(option.id, hotel.id, { stars: event.target.value })}>
-                    <option value="3">3 Star</option><option value="4">4 Star</option><option value="5">5 Star</option>
-                  </select></td>
-                  <td><input aria-label={`Room Category ${index + 1}`} value={hotel.roomCategory ?? ''}
-                    onChange={event => updateHotel(option.id, hotel.id, { roomCategory: event.target.value })} /></td>
-                  <td><input aria-label={`Nights ${index + 1}`} inputMode="numeric" value={hotel.nights}
-                    onFocus={event => event.currentTarget.select()}
-                    onChange={event => updateHotel(option.id, hotel.id, { nights: Math.max(1, Math.floor(Number(event.target.value) || 1)) })} /></td>
-                  <td><button type="button" className={styles.removeCell} aria-label={`Remove hotel ${index + 1}`} onClick={() => modifyOption(option.id, current => ({ ...current, hotels: current.hotels.filter(item => item.id !== hotel.id) }))}>×</button></td>
-                </tr>)}
-                {!option.hotels.length && <tr><td colSpan={6} className={styles.emptyCell}>No hotels added. Use + Hotel when needed.</td></tr>}
-                </tbody>
-              </table>
+
+            <div className={optionIndex === 0 ? layout.split : undefined}>
+              {optionIndex === 0 && quotationDetails}
+              <section className={layout.hotels}>
+                <div className={layout.heading}>
+                  <h3>Hotels &amp; Destinations</h3>
+                  <button type="button" onClick={() => addHotel(option.id)}>+ Hotel</button>
+                </div>
+                {option.hotels.map((hotel, index) => (
+                  <HotelCard key={hotel.id} hotel={hotel} rowNumber={index + 1} quoteId={quoteId}
+                    onChange={patch => updateHotel(option.id, hotel.id, patch)}
+                    onPhotoChange={async imageUrl => {
+                      updateHotel(option.id, hotel.id, { imageUrl })
+                      if (!(await flush())) throw new Error('Photo change not saved. Please retry.')
+                    }}
+                    onRemove={() => modifyOption(option.id, current => ({
+                      ...current, hotels: current.hotels.filter(item => item.id !== hotel.id)
+                    }))} />
+                ))}
+                {!option.hotels.length && <p>No hotels added.</p>}
+              </section>
             </div>
             <div className={styles.sheetSectionHeading}><h3>Supplier Costing</h3>
               <label className={styles.addService}>+ Cost row
@@ -690,20 +740,30 @@ export default function PackageOptionsEditor({ queryId, quotationId, queryContex
               </label></div>
             <div className={styles.sheetScroll}>
               <table className={`${styles.sheetTable} ${styles.costSheet}`} aria-label={`Supplier costing for ${option.name}`}>
-                <colgroup><col style={{width:'15%'}}/><col style={{width:'18%'}}/><col style={{width:'15%'}}/><col style={{width:'8%'}}/><col style={{width:'10%'}}/><col style={{width:'6%'}}/><col style={{width:'11%'}}/><col style={{width:'13%'}}/><col style={{width:'4%'}}/></colgroup>
-                <thead><tr><th scope="col">Service</th><th scope="col">Details</th><th scope="col">Pax category</th><th scope="col">Currency</th><th scope="col">Unit cost</th><th scope="col">Qty</th><th scope="col">INR rate</th><th scope="col">Line total ₹</th><th scope="col"><span className="sr-only">Remove</span></th></tr></thead>
+                <colgroup><col style={{width:'11%'}}/><col style={{width:'13%'}}/><col style={{width:'11%'}}/><col style={{width:'7%'}}/><col style={{width:'8%'}}/><col style={{width:'5%'}}/><col style={{width:'8%'}}/><col style={{width:'7%'}}/><col style={{width:'7%'}}/><col style={{width:'9%'}}/><col style={{width:'10%'}}/><col style={{width:'4%'}}/></colgroup>
+                <thead><tr><th scope="col">Service</th><th scope="col">Details</th><th scope="col">Pax category</th><th scope="col">Currency</th><th scope="col">Unit cost</th><th scope="col">Qty</th><th scope="col">INR rate</th><th scope="col">GST (5%)</th><th scope="col">TCS (2%)</th><th scope="col">Net ₹</th><th scope="col">Payable ₹</th><th scope="col"><span className="sr-only">Remove</span></th></tr></thead>
                 <tbody>{option.costs.map((cost, index) => <CostRow key={cost.id} cost={cost} rowNumber={index + 1} travellers={quote.travellers} rates={fx.rates}
                   onChange={patch => updateCost(option.id, cost.id, patch)} onRemove={() => modifyOption(option.id, current => ({ ...current, costs: current.costs.filter(item => item.id !== cost.id) }))} />)}
-                  <tr className={styles.newCostRow}>
-                    <td><select aria-label={`Choose service for new cost in ${option.name}`} value="" onChange={event => { if (event.target.value) addCost(option.id, event.target.value as Cost['category']) }}>
-                      <option value="">Choose service…</option><option value="land">Land Package</option><option value="visa">Visa</option><option value="insurance">Travel Insurance</option><option value="flight">Flight</option><option value="additional">Additional Service</option>
-                    </select></td>
-                    <td colSpan={8}><span className={styles.hint}>Choose a service to add a cost line.</span></td>
-                  </tr>
+
                 </tbody>
                 <tfoot><OptionSubtotal costs={option.costs} travellers={quote.travellers} rates={fx.rates} /></tfoot>
               </table>
             </div>
+
+            <details className={paymentStyles.details}>
+              <summary>Supplier Payment Splits</summary>
+              <p className={paymentStyles.note}>Enter tax-inclusive amounts. Select the taxes included in each split.</p>
+              {option.costs.map(cost => {
+                const terms = cost.supplierTerms ?? supplierDefaults
+                const serviceName = supplierPaymentServiceNames[cost.category]
+                const name = cost.description && cost.description !== serviceName
+                  ? `${serviceName} · ${cost.description}` : serviceName
+                return <SupplierPaymentService key={cost.id} name={name}
+                  net={calculateInr(cost, quote.travellers, fx.rates)} terms={terms}
+                  onChange={patch => updateCost(option.id, cost.id, { supplierTerms: { ...terms, ...patch } })} />
+              })}
+            </details>
+
           </section>
         ))}
         {!options.length && <p className={styles.empty}>No package options yet. Add your first option above.</p>}

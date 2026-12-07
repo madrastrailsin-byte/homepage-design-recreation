@@ -1,0 +1,143 @@
+.details {
+  padding: 8px 12px 12px;
+  border: 1px solid #d8d5cd;
+  border-radius: 8px;
+}
+
+.details summary {
+  font-weight: 600;
+}
+
+.note {
+  margin-block: 0 8px;
+  color: #666660;
+  font-size: 12px;
+}
+
+.service {
+  min-inline-size: 0;
+  margin-top: 10px;
+  padding: 4px 8px 8px;
+  border: 1px solid #d8d5cd;
+  border-radius: 8px;
+}
+
+.service legend {
+  padding-inline: 5px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  min-width: 510px;
+  table-layout: fixed;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: 4px 6px;
+  border-bottom: 1px solid #e4e1da;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.table th {
+  background: #eeece5;
+  font-weight: 600;
+}
+
+.table th:nth-child(1),
+.table th:nth-child(2) {
+  width: 24%;
+}
+
+.table th:nth-child(5) {
+  width: 20%;
+}
+
+.table td input[inputmode],
+.table td select:not([multiple]) {
+  width: 100%;
+  min-width: 0;
+  max-width: 10rem;
+  min-height: 0;
+  margin: 0;
+  padding: 4px 6px;
+  border: 1px solid #d8d5cd;
+  border-radius: 5px;
+  background: #fff;
+  line-height: 1.25;
+  text-align: center;
+  text-align-last: center;
+}
+
+.table td select:not([multiple]) {
+  appearance: auto;
+}
+
+.service input.check {
+  display: inline-grid;
+  place-items: center;
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #999890;
+  border-radius: 3px;
+  background: #fff;
+  opacity: 1;
+  vertical-align: middle;
+}
+
+.check:checked::before {
+  content: '';
+  width: 4px;
+  height: 7px;
+  border: solid #000;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 7px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.footer button {
+  padding: 3px 8px;
+  border: 1px solid #d8d5cd;
+  border-radius: 5px;
+  background: #eeece5;
+}
+
+.footer button:disabled {
+  opacity: .55;
+}
+
+.table button,
+.error {
+  color: #933e33;
+}
+
+.table button {
+  padding-inline: 8px;
+}
+
+.error {
+  margin-top: 4px;
+  font-size: 13px;
+}

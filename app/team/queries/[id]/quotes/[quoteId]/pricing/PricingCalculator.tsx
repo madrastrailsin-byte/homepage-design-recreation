@@ -625,48 +625,6 @@ function AdvancedPricing({ option, result, updatePricing, updateCost, travellers
   const fmt = (value: number) => Number.isFinite(value) ? preciseMoney.format(value / 100) : 'Pending'
   return <>
     <details className={detailClass}>
-      <summary className="cursor-pointer">Supplier currency, taxes &amp; payment splits</summary>
-      {option.costs.map(cost => {
-        const terms = cost.supplierTerms ?? supplierDefaults
-        const amounts = result.supplier.get(cost.id)
-        const converted = costInr(cost, travellers, rates)
-        const setTerms = (patch: Partial<SupplierTerms>) => updateCost(cost.id, { supplierTerms: { ...terms, ...patch } })
-        const label = COMPONENTS.find(component => component.key === cost.category)?.label ?? ''
-        const description = cost.description?.trim()
-        const gst = { ...terms.gst, rate: terms.gst.rate || '5' }
-        const tcs = { ...terms.tcs, rate: terms.tcs.rate || '2' }
-        return <fieldset key={cost.id} className="mt-3 border-t border-[#d8d5cd] pt-2">
-          <legend className="pr-2 font-medium">{label}{description && description.toLowerCase() !== label.toLowerCase() ? ` · ${description}` : ''}</legend>
-          {cost.category !== 'visa' && <p className={styles.pricingNote}>{(cost.pricingBasis ?? 'group') === 'group' ? 'Group cost' : `${getQuantity(cost, travellers) ?? '—'} travellers`} · {cost.currency} {cost.amount} · INR buying cost {converted === null ? 'Pending' : preciseMoney.format(converted)}</p>}
-          <div className="my-2 flex flex-wrap items-end gap-x-4 gap-y-2">
-            {cost.category === 'visa' ? <div className="w-28"><CompactField label={`Amount (${cost.currency})`} numeric value={String(cost.amount)}
-              onChange={amount => updateCost(cost.id, { amount: amount === '' ? '' : Number(amount) })} /></div> : <>
-              <div className="w-24"><CompactField label="Currency" value={cost.currency} onChange={currency => {
-                if (/^[a-zA-Z]{0,3}$/.test(currency)) updateCost(cost.id, { currency: currency.toUpperCase(), rateOverride: undefined })
-              }} /></div>
-              {cost.currency !== 'INR' && <div className="w-28"><CompactField label="ROE · INR / unit" numeric value={cost.rateOverride ?? ''}
-                placeholder={getRate(cost, rates)?.toFixed(4) ?? 'Enter rate'} onChange={rateOverride => updateCost(cost.id, { rateOverride: rateOverride || undefined })} /></div>}
-            </>}
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2">
-              <TaxCheckbox label={`GST (${gst.rate}%)`} checked={gst.applies} onChange={applies => setTerms({ gst: { ...gst, applies } })} />
-              <TaxCheckbox label={`TCS (${tcs.rate}%)`} checked={tcs.applies} onChange={applies => setTerms({ tcs: { ...tcs, applies } })} />
-              <TaxCheckbox label="Include GST & TCS" checked={gst.applies && tcs.applies} onChange={applies => setTerms({ gst: { ...gst, applies }, tcs: { ...tcs, applies } })} />
-            </div>
-          </div>
-          <div className={gridClass}>
-            {gst.applies && <CompactField label="Supplier GST rate (%)" numeric value={gst.rate} onChange={rate => setTerms({ gst: { ...gst, rate } })} />}
-            {tcs.applies && <CompactField label="Supplier TCS rate (%)" numeric value={tcs.rate} onChange={rate => setTerms({ tcs: { ...tcs, rate } })} />}
-            {tcs.applies && <TaxCheckbox label="Include GST in supplier TCS base" checked={terms.tcsOnGst}
-              onChange={tcsOnGst => setTerms({ tcsOnGst })} />}
-          </div>
-          <p className={styles.pricingNote}>{amounts ? `GST ${fmt(amounts.gst)} · TCS ${fmt(amounts.tcs)} · Payable ${fmt(amounts.payable)}` : 'Supplier payable pending'}</p>
-          {(cost.category !== 'visa' || terms.payments.length > 0) && <details className="mb-2"><summary className="cursor-pointer">Payment splits</summary>
-            <PaymentFields payments={terms.payments} onChange={payments => setTerms({ payments })} />
-          </details>}
-        </fieldset>
-      })}
-    </details>
-    <details className={detailClass}>
       <summary className="cursor-pointer">Customer collections</summary>
       <div className="my-2 space-y-2">
         <CustomerCollection settings={settings} result={result} onChange={customerPayments => updatePricing({ customerPayments, ...(usesPreTaxSplits(customerPayments) || settings.collectionPricingVersion ? { collectionPricingVersion: 1 } : {}) })} />
@@ -880,21 +838,7 @@ export default function PricingCalculator({ reviewQuote }: { reviewQuote?: Prici
             if (await flush()) router.push(editorHref)
           }} />
 
-        <div className={styles.sheetScroll}>
-          <table className={`${styles.sheetTable} ${styles.pricingFacts}`} aria-label="Pricing context">
-            <thead><tr><th scope="col">Travellers</th><th scope="col">Adults</th><th scope="col">Children</th><th scope="col">Exchange rates</th><th scope="col">Tax settings</th></tr></thead>
-            <tbody><tr><td>{travellerCount || 'Not entered'}</td><td>{travellers?.adults ?? 0}</td><td>{travellers?.children ?? 0}</td>
-              <td>{Array.from(new Set(options.flatMap(option =>
-      option.costs.map(cost => {
-        const rate = getRate(cost, fx.rates)
-        return `${cost.currency} → INR ${rate === null ? 'Pending' : rate.toFixed(4)}${cost.rateOverride !== undefined && cost.currency !== 'INR' ? ' (Manual)' : ''}`
-      })
-    ))).join(' · ') || 'No supplier costs entered'}</td>
-              <td>Per quotation option</td>
-            </tr></tbody>
-          </table>
-        </div>
-        <p className={styles.pricingNote}>Internal pricing only · Manual FX overrides take priority · Verify tax treatment before sharing.</p>
+
         {options.map((option, optionIndex) => {
           const result = calculate(option, travellers, fx.rates)
           const { settings } = result

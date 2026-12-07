@@ -134,6 +134,7 @@
 .sheetEditor .referenceFx input { width:130px; }
 .sheetButton { border:1px solid #d8d5cd; background:#eeece5; border-radius:999px; padding:5px 17px; font-size:13px; }
 .packageHeading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:16px; }
+.editor .packageHeading { justify-content:flex-end; }
 .packageHeading h2 { font-family:var(--font-catamaran),Arial,sans-serif; font-size:27px; }
 .packageHeading > button { background:#292929; color:#fff; border-radius:999px; font-size:13px; padding:8px 20px; }
 .packageName { display:flex; gap:14px; align-items:center; padding-bottom:10px; border-bottom:1px solid #d8d5cd; font-size:14px; }
@@ -445,4 +446,76 @@
 .dayMeals input[type="checkbox"]:checked::before {
   content:""; width:5px; height:9px; border:solid #000; border-width:0 2px 2px 0;
   transform:translateY(-1px) rotate(45deg);
+}
+
+/* Supplier costing refinement */
+.editor .costSheet th,
+.editor .costSheet td,
+.editor .costSheet input,
+.editor .costSheet select {
+  text-align: center;
+  vertical-align: middle;
+}
+
+.editor .costSheet input.supplierTaxCheck {
+  appearance: none !important;
+  display: grid;
+  place-content: center;
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px;
+  margin: 0 auto;
+  padding: 0 !important;
+  border: 1px solid #b8b8b8;
+  border-radius: 3px;
+  background: #fff !important;
+  cursor: pointer;
+}
+
+.editor .costSheet input.supplierTaxCheck:checked {
+  background: #fff !important;
+}
+
+.editor .costSheet input.supplierTaxCheck:checked::before {
+  content: "";
+  width: 5px;
+  height: 9px;
+  border: solid #000;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+
+.supplierTotals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  padding: 18px;
+  background: #e8e6df;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.supplierTotals span,
+.supplierTotals strong {
+  display: block;
+  font-size: 15px;
+}
+
+.supplierTotals span {
+  color: #777771;
+  margin-bottom: 6px;
+}
+
+.supplierTotals strong {
+  font-weight: 500;
+}
+
+/* Uniform supplier table alignment */
+.editor .costSheet th,
+.editor .costSheet td,
+.editor .costSheet td input,
+.editor .costSheet td select {
+  text-align: center !important;
+  text-align-last: center !important;
+  vertical-align: middle !important;
 }
