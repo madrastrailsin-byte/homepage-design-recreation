@@ -62,11 +62,11 @@ export default function PricingCalculator({ reviewQuote }: { reviewQuote?: Prici
     if (!quote) return
     const results = (quote.options || []).map(option => ({ option, result: calculate(option, quote.travellers, fx.rates) }))
     if (!results.length || results.some(({ result }) =>
-      !result.ready || result.financialIssues.length > 0 || (!reviewQuote && result.collectionIssues.length > 0) || !result.categoryCountsValid || !result.reconciled || result.count < 1)) {
+      !result.ready || result.financialIssues.length > 0 || !result.categoryCountsValid || !result.reconciled || result.count < 1)) {
       const issues = results.flatMap(({ result }) => [
         ...(!result.discountValid ? ['Check the saved discount against the package price.'] : []),
         ...result.financialIssues,
-        ...(!reviewQuote ? result.collectionIssues : []),
+
         ...(!result.ready || !result.categoryCountsValid || !result.reconciled || result.count < 1 ? ['Check supplier costs, traveller counts and totals.'] : []),
       ])
       setMessage([...new Set(issues)].join(' ') || 'Add a package option before continuing.')
@@ -87,6 +87,7 @@ export default function PricingCalculator({ reviewQuote }: { reviewQuote?: Prici
         const bundleVisa = result.settings.absorbVisa === true
         return ({
         optionId: option.id,
+        showCustomerTaxes: result.settings.showCustomerTaxes !== false,
         landBeforeTax: result.sellingSubtotal,
         packageLines: bundleVisa ? [{ label: 'Package cost', amount: result.sellingSubtotal }] : result.packageLines.filter(line => line.amount > 0),
         ...(!bundleVisa && result.discount > 0 ? { discountInr: result.discount } : {}),

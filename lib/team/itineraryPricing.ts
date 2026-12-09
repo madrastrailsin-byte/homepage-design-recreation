@@ -74,6 +74,7 @@ export type CustomerPrice = {
 }
 
 export type PublicOptionPrice = {
+  showCustomerTaxes?: boolean
   discountInr?: number
   packageLines?: PackagePriceLine[]
   landBeforeTax?: number

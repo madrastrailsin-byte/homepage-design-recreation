@@ -9,6 +9,40 @@ import styles from './DashboardGlass.module.css'
 
 type Row = Record<string, any>
 
+
+function PeriodDropdown({ label, value, options, onChange }: {
+  label: string
+  value: string
+  options: { label: string; value: string }[]
+  onChange: (value: string) => void
+}) {
+  return <details className={styles.periodDropdown}
+    onBlur={e => {
+      if (!e.currentTarget.contains(e.relatedTarget))
+        e.currentTarget.open = false
+    }}
+    onKeyDown={e => {
+      if (e.key === 'Escape') e.currentTarget.open = false
+    }}>
+    <summary aria-label={label}>
+      {options.find(o => o.value === value)?.label ?? label}
+    </summary>
+    <div className={styles.periodMenu}>
+      {options.map(option =>
+        <button key={option.value} type="button"
+          aria-pressed={value === option.value}
+          onClick={e => {
+            onChange(option.value)
+            const menu = e.currentTarget.closest('details')
+            if (menu) menu.open = false
+          }}>
+          {option.label}
+        </button>
+      )}
+    </div>
+  </details>
+}
+
 export default function FinanceWorkspace({ section }: { section: string }) {
   const [data, setData] = useState<{
     bookings: Row[]
@@ -19,8 +53,24 @@ export default function FinanceWorkspace({ section }: { section: string }) {
     entries: FinancialEntry[]
   } | null>(null)
 
+  const [auditDocs, setAuditDocs] = useState<Row[]>([])
   const [search, setSearch] = useState('')
-  const [month, setMonth] = useState('')
+  const [page, setPage] = useState(1)
+  const [fromMonth, setFromMonth] = useState('')
+  const [fromYear, setFromYear] = useState('')
+  const [toMonth, setToMonth] = useState('')
+  const [toYear, setToYear] = useState('')
+  const from = fromYear && fromMonth ? `${fromYear}-${fromMonth}` : ''
+  const to = toYear && toMonth ? `${toYear}-${toMonth}` : ''
+  const monthNames = Array.from({ length: 12 }, (_, i) =>
+    new Date(2000, i, 1).toLocaleString('en-IN', { month: 'long' }))
+  const years = Array.from({ length: 21 }, (_, i) => String(2026 + i))
+  const clearPeriod = () => {
+    setFromMonth('')
+    setFromYear('')
+    setToMonth('')
+    setToYear('')
+  }
   const [error, setError] = useState('')
   const [entrySection, setEntrySection] = useState<string | null>(null)
   const [reload, setReload] = useState(0)
@@ -31,8 +81,37 @@ export default function FinanceWorkspace({ section }: { section: string }) {
     let active = true
 
     async function load() {
+      setError('')
+      if (section === 'Collections' || section === 'Payments') {
+        const audit = await db.from('team_audit_documents')
+          .select('id, document_reference, booking_reference, snapshot')
+        if (!active) return
+        if (!audit.error) setAuditDocs(audit.data ?? [])
+      }
       const result = await db.rpc('get_team_finance_workspace')
       if (!active) return
+      if (['Collections', 'Payments'].includes(section) && result.error &&
+          result.error.code === 'PGRST202') {
+        const fallback = await db.from('team_collections').select('*')
+        const queryResult = await db.from('team_queries')
+          .select('id,reference,customer_name,status,is_test')
+          .eq('is_test', false)
+        if (!active) return
+        if (fallback.error || queryResult.error || !Array.isArray(fallback.data)) {
+          setError('Unable to load existing receipts.')
+          return
+        }
+        setError('')
+        setData({
+          collections: fallback.data,
+          bookings: [],
+          payments: [],
+          queries: queryResult.data ?? [],
+          allocations: [],
+          entries: [],
+        })
+        return
+      }
       if (result.error || !result.data) {
         setError('Unable to load financial records.')
         return
@@ -46,7 +125,11 @@ export default function FinanceWorkspace({ section }: { section: string }) {
     })
 
     return () => { active = false }
-  }, [reload])
+  }, [reload, section])
+
+  useEffect(() => {
+    setPage(1)
+  }, [search, fromMonth, fromYear, toMonth, toYear, section])
 
   if (error) return <p role="alert">{error}</p>
   if (!data) return <p>Loading financial records…</p>
@@ -54,7 +137,7 @@ export default function FinanceWorkspace({ section }: { section: string }) {
   const queryMap = new Map(data.queries.map(q => [q.id,q]))
   const bookings = data.bookings.filter(b => queryMap.has(b.query_id))
   const ids = new Set(bookings.map(b => b.query_id))
-  const collections = data.collections.filter(c => ids.has(c.query_id))
+  const collections = section === 'Collections' ? data.collections : data.collections.filter(c => ids.has(c.query_id))
   const payments = data.payments.filter(p => ids.has(p.query_id))
 
   const ref = (id: string) => queryMap.get(id)?.reference ?? '—'
@@ -71,7 +154,9 @@ export default function FinanceWorkspace({ section }: { section: string }) {
       day: '2-digit', month: 'short', year: 'numeric'
     })
 
-  const period = (v: string) => !month || v.startsWith(month)
+  const period = (v: string) =>
+    (!from || v.slice(0, 7) >= from) &&
+    (!to || v.slice(0, 7) <= to)
 
   const tax = (rows: Row[], field: string) =>
     rows.some(r => r[field] == null)
@@ -108,7 +193,7 @@ export default function FinanceWorkspace({ section }: { section: string }) {
     ]
 
     rows = collections.filter(c => period(c.payment_date)).map(c => [
-      date(c.payment_date),ref(c.query_id),c.payer_name,
+      date(c.payment_date),queryMap.get(c.query_id)?.reference ?? c.receipt_snapshot?.booking_reference ?? '—',c.payer_name,
       money(c.amount),c.payment_mode,
       c.received_into ?? 'Unverified',
       c.transaction_reference ?? '—'
@@ -143,7 +228,7 @@ export default function FinanceWorkspace({ section }: { section: string }) {
         r.query_id === b.query_id && period(r.payment_date)
       )
 
-      if (month && !c.length && !p.length) return []
+      if ((from || to) && !c.length && !p.length) return []
 
       return [[
         ref(b.query_id),client(b.query_id),
@@ -177,20 +262,80 @@ export default function FinanceWorkspace({ section }: { section: string }) {
     ? collections.filter(c => period(c.payment_date))
     : []
 
-  if (section === 'Collections') headers.push('Receipt')
+  const paymentRows = section === 'Payments'
+    ? payments.filter(p => period(p.payment_date))
+    : []
 
-  const visible = rows.map((row,index) => ({
+  const documentRows = rows.map((row, index) => ({
     row,
-    receipt: receiptRows[index]
-  })).filter(({ row }) =>
-    row.join(' ').toLowerCase().includes(search.toLowerCase())
-  )
+    date: receiptRows[index]?.payment_date ?? paymentRows[index]?.payment_date ?? '',
+    href: receiptRows[index]
+      ? `/team/receipts/${encodeURIComponent(receiptRows[index].id)}`
+      : '',
+    action: receiptRows[index]?.receipt_number ? 'View Receipt' : 'Generate Receipt'
+  }))
+
+  if (section === 'Collections') headers.push('Receipt')
+  if (section === 'Payments') headers.push('Voucher')
+
+  for (const doc of auditDocs) {
+    const d = doc.snapshot
+    if (!d || !period(d.payment_date)) continue
+
+    const href = `/team/audit-documents/${encodeURIComponent(doc.id)}`
+
+    if (section === 'Collections' && doc.document_reference.startsWith('MT-RCPT-')) {
+      if (receiptRows.some(c => c.transaction_reference === d.transaction_reference)) continue
+      documentRows.push({
+        row: [
+          date(d.payment_date), doc.booking_reference, d.payer_name,
+          money(d.amount), d.payment_mode,
+          d.received_into ?? 'Unverified', d.transaction_reference ?? '—'
+        ],
+        date: d.payment_date, href, action: 'View Receipt'
+      })
+    }
+
+    if (section === 'Payments' && doc.document_reference.startsWith('MT-VP-')) {
+      const existing = paymentRows.findIndex(p =>
+        p.transaction_reference === d.transaction_reference &&
+        Number(p.amount) === Number(d.amount)
+      )
+      if (existing >= 0) {
+        documentRows[existing].href = href
+        documentRows[existing].action = 'View Voucher'
+        documentRows[existing].row[1] = doc.document_reference
+        continue
+      }
+
+      documentRows.push({
+        row: [
+          date(d.payment_date), doc.document_reference,
+          doc.booking_reference, d.customer_name,
+          d.purpose ?? '—', money(d.amount),
+          d.payment_mode, d.received_into ?? 'Unverified',
+          d.transaction_reference ?? '—'
+        ],
+        date: d.payment_date, href, action: 'View Voucher'
+      })
+    }
+  }
+
+  const visible = documentRows
+    .sort((a,b) => b.date.localeCompare(a.date))
+    .filter(({ row }) =>
+      row.join(' ').toLowerCase().includes(search.toLowerCase())
+    )
+
+  const pageCount = Math.max(1, Math.ceil(visible.length / 12))
+  const currentPage = Math.min(page, pageCount)
+  const pageRows = visible.slice((currentPage - 1) * 12, currentPage * 12)
 
   return (
     <section className={styles.financeWorkspace}>
       <div className={styles.financeToolbar}>
         <span>{visible.length} records</span>
-        {['Collections', 'Payments'].includes(section) && (
+        {['Collections', 'Payments'].includes(section) && data.bookings.length > 0 && (
           <button type="button" onClick={() => {
             setSavedMessage('')
             setEntrySection(section)
@@ -198,20 +343,39 @@ export default function FinanceWorkspace({ section }: { section: string }) {
             + {section === 'Collections' ? 'Add Collection' : 'Add Payment'}
           </button>
         )}
-        {section === 'Collections' && (
+        {section === 'Collections' && data.bookings.length > 0 && (
           <button type="button" onClick={() => setEntrySection('Customer Refunds')}>+ Record Refund</button>
         )}
         <input placeholder="Search records"
           aria-label="Search records"
           value={search}
           onChange={e => setSearch(e.target.value)} />
-        <input type="month"
-          aria-label="Select month"
-          value={month}
-          onChange={e => setMonth(e.target.value)} />
-        <button type="button" onClick={() => setMonth('')}>
-          All time
-        </button>
+
+          <label>From</label>
+          <PeriodDropdown
+            label="Month"
+            value={fromMonth}
+            onChange={setFromMonth}
+            options={monthNames.map((m,i) => ({label:m, value:String(i+1).padStart(2,'0')}))} />
+          <PeriodDropdown
+            label="Year"
+            value={fromYear}
+            onChange={setFromYear}
+            options={years.map(y => ({label:y, value:y}))} />
+          <label>To</label>
+          <PeriodDropdown
+            label="Month"
+            value={toMonth}
+            onChange={setToMonth}
+            options={monthNames.map((m,i) => ({label:m, value:String(i+1).padStart(2,'0')}))} />
+          <PeriodDropdown
+            label="Year"
+            value={toYear}
+            onChange={setToYear}
+            options={years.map(y => ({label:y, value:y}))} />
+          {(fromMonth || fromYear || toMonth || toYear) &&
+            <button type="button" onClick={clearPeriod}>Clear</button>}
+
       </div>
 
       {section === 'Profit Sharing' && (
@@ -238,7 +402,7 @@ export default function FinanceWorkspace({ section }: { section: string }) {
           onSaved={() => {
             setEntrySection(null)
             setSearch('')
-            setMonth('')
+            clearPeriod()
             setSavedMessage('Transaction saved to Supabase.')
             setReload(n => n + 1)
           }}
@@ -251,18 +415,18 @@ export default function FinanceWorkspace({ section }: { section: string }) {
             <tr>{headers.map(h => <th key={h}>{h}</th>)}</tr>
           </thead>
           <tbody>
-            {visible.map(({ row, receipt },i) => (
+            {pageRows.map(({ row, href, action },i) => (
               <tr key={i}>
                 {row.map((v,j) => (
                   <td key={j} data-numeric={/\d/.test(v)}>{v}</td>
                 ))}
-                {receipt && (
+                {['Collections', 'Payments'].includes(section) && (
                   <td>
-                    <a className="mt-receipt-link"
-                      href={`/team/receipts/${encodeURIComponent(receipt.id)}`}
+                    {href ? <a className="mt-receipt-link"
+                      href={href}
                       target="_blank" rel="noopener noreferrer">
-                      {receipt.receipt_number ? 'View Receipt' : 'Generate Receipt'}
-                    </a>
+                      {action}
+                    </a> : '—'}
                   </td>
                 )}
               </tr>
@@ -275,6 +439,18 @@ export default function FinanceWorkspace({ section }: { section: string }) {
           </tbody>
         </table>
       </div>
+      {pageCount >= 1 && <nav className={styles.financePagination}
+        aria-label="Transaction pages">
+        <button disabled={currentPage === 1}
+          onClick={() => setPage(currentPage - 1)}>‹ Prev</button>
+        {Array.from({length: pageCount}, (_, i) => i + 1).map(n =>
+          <button key={n} aria-current={n === currentPage ? 'page' : undefined}
+            onClick={() => setPage(n)}>{n}</button>
+        )}
+        <button disabled={currentPage === pageCount}
+          onClick={() => setPage(currentPage + 1)}>Next ›</button>
+      </nav>}
+
       {section === 'Collections' && data.entries.some(entry => entry.kind === 'customer_refund') && (
         <details>
           <summary>Customer refund history</summary>

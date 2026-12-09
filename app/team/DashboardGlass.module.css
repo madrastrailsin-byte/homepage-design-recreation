@@ -1123,3 +1123,302 @@
     color: inherit;
   }
 }
+
+/* Compact financial period filters */
+.financeToolbar select {
+  height: 34px;
+  min-width: 0;
+  width: auto;
+  padding: 0 14px;
+  border: 1px solid #d8d5cd;
+  border-radius: 999px;
+  background: transparent;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  color: #777771;
+  cursor: pointer;
+}
+
+.financeToolbar label {
+  font-size: 12px;
+  font-weight: 400;
+  color: #777771;
+}
+
+
+.financeToolbar select {
+  height: 32px !important;
+  min-height: 0 !important;
+  min-width: 0 !important;
+  padding: 0 10px !important;
+  border-radius: 999px !important;
+  font-size: 12px !important;
+}
+
+.financeToolbar input {
+  height: 32px !important;
+}
+
+.financeToolbar select[aria-label$="month"] {
+  width: 98px !important;
+}
+
+.financeToolbar select[aria-label$="year"] {
+  width: 68px !important;
+}
+
+.financeToolbar {
+  gap: 8px;
+}
+
+
+/* Unified financial filter typography */
+.financeToolbar {
+  align-items: center;
+}
+
+.financeToolbar input,
+.financeToolbar select {
+  box-sizing: border-box;
+  height: 32px !important;
+  font-family: var(--font-catamaran), Arial, sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  line-height: normal !important;
+  color: #777771 !important;
+}
+
+.financeToolbar select {
+  text-align: center;
+  text-align-last: center;
+  padding: 0 8px !important;
+}
+
+.financeToolbar input::placeholder {
+  color: #777771;
+  opacity: 1;
+}
+
+
+.financeToolbar select {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  text-align: center !important;
+  text-align-last: center !important;
+  padding: 0 !important;
+  line-height: 30px !important;
+  background-image: none !important;
+}
+
+.financeToolbar select option {
+  text-align: center;
+}
+
+
+.periodDropdown {
+  position: relative;
+  width: 98px;
+  flex-shrink: 0;
+  font-family: var(--font-catamaran), Arial, sans-serif;
+  font-size: 14px;
+}
+
+.periodDropdown:nth-of-type(even) {
+  width: 68px;
+}
+
+.periodDropdown summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  box-sizing: border-box;
+  border: 1px solid #d8d5cd;
+  border-radius: 999px;
+  color: #777771;
+  cursor: pointer;
+  list-style: none;
+}
+
+.periodDropdown summary::-webkit-details-marker {
+  display: none;
+}
+
+.periodMenu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 116px;
+  max-height: 340px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 5px;
+  border: 1px solid #d8d5cd;
+  border-radius: 14px;
+  background: #faf9f6;
+  box-shadow: 0 6px 20px #29292912;
+  z-index: 50;
+}
+
+.financeToolbar .periodMenu button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  font-family: inherit;
+  font-size: 14px;
+  color: #292929;
+}
+
+.financeToolbar .periodMenu button:hover,
+.financeToolbar .periodMenu button[aria-pressed="true"] {
+  background: #e5e3da;
+}
+
+/* Compact finance transactions and pagination */
+.financeTable th,
+.financeTable td {
+  height: 34px !important;
+  padding: 5px 10px !important;
+  vertical-align: middle;
+}
+
+.financeTable :global(.mt-receipt-link) {
+  padding: 3px 12px !important;
+  font-size: 12px;
+}
+
+.financePagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px;
+  flex-wrap: wrap;
+}
+
+.financePagination button {
+  min-width: 26px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 12px;
+  color: #777771;
+  background: transparent;
+}
+
+.financePagination button[aria-current="page"] {
+  background: #e5e3da;
+  border-color: #d8d5cd;
+  color: #292929;
+}
+
+.financePagination button:disabled {
+  opacity: .35;
+  cursor: default;
+}
+
+/* Customer Queries final refinements */
+.queries select[data-query-filter="status"],
+.queries input[data-query-filter="search"] {
+  height: 34px !important;
+  min-height: 34px !important;
+  box-sizing: border-box;
+  border-radius: 999px !important;
+  font-family: var(--font-catamaran), Arial, sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  color: #777771 !important;
+}
+
+.queries select[data-query-filter="status"] {
+  width: 124px !important;
+  min-width: 0 !important;
+  appearance: none !important;
+  text-align: center !important;
+  text-align-last: center !important;
+  padding: 0 !important;
+}
+
+.queries .queryList tbody td,
+.queries .queryList tbody td select,
+.queries .queryList tbody td a {
+  font-family: var(--font-catamaran), Arial, sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  text-align: center !important;
+  vertical-align: middle !important;
+}
+
+.queries .queryList tbody td {
+  height: 34px !important;
+  padding: 3px 8px !important;
+}
+
+.queries .queryList tbody select,
+.queries .queryList tbody a {
+  height: 26px !important;
+  min-height: 26px !important;
+  border-radius: 999px !important;
+  padding: 0 10px !important;
+}
+
+.queries .queryList tbody select {
+  text-align-last: center;
+  appearance: none;
+}
+
+/* Customer Queries numerical typography */
+.queries .queryList tbody td:nth-child(1),
+.queries .queryList tbody td:nth-child(4),
+.queries .queryList tbody td:nth-last-child(2),
+.queries .financePagination button[aria-current],
+.queries .financePagination button:not(:first-child):not(:last-child) {
+  font-family: 'DIN Round Pro', sans-serif !important;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+}
+
+
+/* Customer Queries — subtle numerical typography */
+.queries .queryList tbody td:nth-child(1),
+.queries .queryList tbody td:nth-child(4),
+.queries .queryList tbody td:nth-last-child(2),
+.queries .financePagination button {
+  font-family: var(--font-catamaran), Arial, sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  font-variant-numeric: tabular-nums;
+  color: #555550 !important;
+}
+
+/* Unified finance table typography */
+.financeTable tbody td,
+.financeTable tbody td[data-numeric="true"],
+.financeTable tbody td a,
+.financePagination button {
+  font-family: var(--font-catamaran), Arial, sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  color: #555550 !important;
+  text-align: center !important;
+  vertical-align: middle !important;
+}
+
+.financeTable thead th {
+  font-family: var(--font-catamaran), Arial, sans-serif !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.045em;
+}

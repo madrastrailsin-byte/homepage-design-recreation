@@ -154,3 +154,27 @@
 .mt-receipt-link:hover {
   background: #e8e6df;
 }
+
+/* Customer Queries typography */
+.mt-customer-query-table td,
+.mt-customer-query-table td span,
+.mt-customer-query-table td select,
+.mt-customer-query-table td button,
+.mt-customer-query-table td a {
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  vertical-align: middle !important;
+  text-align: center !important;
+}
+
+.mt-customer-query-table td select {
+  text-align-last: center;
+  height: 28px !important;
+  padding: 0 10px !important;
+  border-radius: 999px !important;
+}
+
+.mt-customer-query-table td {
+  padding-top: 4px !important;
+  padding-bottom: 4px !important;
+}

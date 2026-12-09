@@ -82,6 +82,20 @@ export default function DashboardClient({
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [message, setMessage] = useState('')
+
+  useEffect(() => {
+    if (message !== 'Query updated successfully.') return
+    const timer = setTimeout(() => setMessage(''), 3000)
+    return () => clearTimeout(timer)
+  }, [message])
+
+
+  useEffect(() => {
+    if (message !== 'Query updated successfully.') return
+    const timer = setTimeout(() => setMessage(''), 3000)
+    return () => clearTimeout(timer)
+  }, [message])
+
   const [activeSection, setActiveSection] = useState('Dashboard')
 
   const sections = [
@@ -248,7 +262,7 @@ export default function DashboardClient({
   }
 
 
-  const pageSize = 10
+  const pageSize = 8
   const totalPages = Math.max(1, Math.ceil(visible.length / pageSize))
   const currentPage = Math.min(page, totalPages)
   const pageQueries = visible.slice((currentPage - 1) * pageSize, currentPage * pageSize)
@@ -441,13 +455,13 @@ export default function DashboardClient({
               <div className="flex min-h-[69px] flex-wrap items-center justify-between gap-3 px-5 py-3">
                 <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
 
-                  <p className="text-[12px] ">{isAdmin ? 'All team enquiries' : 'Your enquiries'}</p>
+                  <p className="text-[12px] ">{isAdmin ? '' : 'Your enquiries'}</p>
                 </div>
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <label className={styles.search}>
                   <Search size={23} aria-hidden="true" />
                   <input
-                    aria-label="Search customer queries"
+                    data-query-filter="search" aria-label="Search customer queries"
                     placeholder="Search name, reference or destination"
                     value={search}
                     onChange={event => { setSearch(event.target.value); setPage(1) }}
@@ -455,7 +469,7 @@ export default function DashboardClient({
                   />
                   </label>
                   <select
-                    aria-label="Filter by status"
+                    data-query-filter="status" aria-label="Filter by status"
                     value={filter}
                     onChange={event => { setFilter(event.target.value); setPage(1) }}
                     className="h-9 rounded-xl border   px-3 text-[13px] outline-none "
@@ -465,14 +479,18 @@ export default function DashboardClient({
                   </select>
                 </div>
               </div>
-              {message && <p role="status" className="mx-5 mb-2 rounded-lg border   px-3 py-2 text-[12px]">{message}</p>}
+              {message === 'Query updated successfully.' &&
+      <p role="status" className="fixed bottom-6 right-6 z-50 rounded-full border border-[#d8d5cd] bg-[#faf9f6] px-5 py-2 text-[13px] shadow-sm">
+        {message}
+      </p>}
+    {message && message !== 'Query updated successfully.' && <p role="status" className="mx-5 mb-2 rounded-lg border   px-3 py-2 text-[12px]">{message}</p>}
               {loading ? (
                 <p className="px-5 py-8 text-[13px] ">Loading customer queries…</p>
               ) : visible.length === 0 ? (
                 <p className="mx-5 mb-5 rounded-xl border border-dashed  px-4 py-8 text-center text-[13px] ">No matching queries. Create a query or adjust your search.</p>
               ) : (
                 <div className={styles.queryList} role="region" aria-label="Customer queries table" tabIndex={0}>
-                  <table className="w-full min-w-[1070px] border-collapse text-left text-[13px]">
+                  <table className="mt-customer-query-table w-full min-w-[1070px] border-collapse text-center text-[13px] [&_td]:!py-1 [&_th]:!py-2 [&_td]:align-middle">
                     <thead className=" ">
                       <tr>
                         <th className="px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.045em]">Reference</th>
@@ -487,7 +505,7 @@ export default function DashboardClient({
                     </thead>
                     <tbody className="divide-y ">
                       {pageQueries.map(query => (
-                        <tr key={query.id} className="h-[39px] transition-colors ">
+                        <tr key={query.id} className="h-[34px] transition-colors ">
                           <td className="whitespace-nowrap px-4 py-1 text-[12px] font-semibold">{query.reference}</td>
                           <td className="max-w-[170px] truncate px-3 py-1 font-medium">{query.customer_name}</td>
                           <td className="max-w-[160px] truncate px-3 py-1">{query.destination}</td>
@@ -532,8 +550,8 @@ export default function DashboardClient({
                 <p className="text-[12px] ">
                   {visible.length === 0 ? 'No matching queries' : `Showing ${(currentPage - 1) * pageSize + 1}–${Math.min(currentPage * pageSize, visible.length)} of ${visible.length} queries`}
                 </p>
-                {totalPages > 1 ? (
-                  <nav aria-label="Query pages" className="flex items-center gap-1.5 text-[12px]">
+                {totalPages >= 1 ? (
+                  <nav aria-label="Query pages" className={styles.financePagination}>
                     <button type="button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)} className="h-8 rounded-full border  px-3 disabled:opacity-40">Prev</button>
                     {pageStart > 1 && <>
                       <button type="button" onClick={() => setPage(1)} className="h-8 min-w-8 rounded-lg px-2 ">1</button>

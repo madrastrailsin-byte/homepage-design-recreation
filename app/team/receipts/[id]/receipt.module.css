@@ -188,7 +188,7 @@
 
 @page mtReceipt {
   size: A5 portrait;
-  margin: 7mm;
+  margin: 0;
 }
 
 @media print {
@@ -202,9 +202,9 @@
   .sheet {
     page: mtReceipt;
     max-width: none;
-    min-height: 195mm;
+    min-height: 210mm;
     margin: 0;
-    padding: 3mm;
+    padding: 10mm;
     box-shadow: none;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
@@ -214,5 +214,14 @@
   .transaction, .thanks, .footer,
   .disclaimer {
     break-inside: avoid;
+  }
+}
+
+@media print {
+  :global(html),
+  :global(body) {
+    background: #f5f3ec !important;
+    color-scheme: light !important;
+    box-shadow: none !important;
   }
 }

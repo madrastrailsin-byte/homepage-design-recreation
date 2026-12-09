@@ -267,7 +267,11 @@ export default function ItineraryDocument({ p, basePricePreview = false }: { p: 
                 const discountLabel = <>Discount ({(discount / originalPackage * 100).toFixed(2)}%)</>
                 const flightCost = airfare ?? 0
                 const beforeTax = cents(land ?? 0) + cents(flightCost)
-                const finalInr = Math.ceil(prices.totalWithFlights)
+                const excludeTaxes = basePricePreview ||
+                    ('showCustomerTaxes' in prices && prices.showCustomerTaxes === false)
+                  const finalInr = excludeTaxes
+                    ? Math.round(beforeTax)
+                    : Math.ceil(prices.totalWithFlights)
                 const rounding = cents(finalInr - beforeTax - cents(gst ?? 0) - cents(tcs ?? 0))
                 const packageLineOrder = (label: string) =>
                   label === 'Visa' ? 2 : label === 'Travel insurance' ? 3 : 1
@@ -305,7 +309,21 @@ export default function ItineraryDocument({ p, basePricePreview = false }: { p: 
 
                 const services = hasBreakdown ? priceLines.filter(line => line !== landLine && line.amount > 0)
                   .sort((a, b) => packageLineOrder(a.label) - packageLineOrder(b.label)) : []
-                const summaryRows: PriceRow[] = [
+                const travellerCount = people.reduce((sum, person) => sum + person.count, 0)
+                  const wholeInr = new Intl.NumberFormat('en-IN', {
+                    style: 'currency', currency: 'INR',
+                    maximumFractionDigits: 0
+                  })
+                  const summaryRows: PriceRow[] = excludeTaxes ? [
+                    {
+                      label: 'Per Person Cost',
+                      value: wholeInr.format(travellerCount ? beforeTax / travellerCount : 0)
+                    },
+                    {
+                      label: 'No. of Travellers',
+                      value: String(travellerCount)
+                    }
+                  ] : [
                   ...landRows,
                   ...(landTotal === undefined && !hasBreakdown
                     ? [{ label: discount > 0 ? 'Package cost before discount' : 'Package cost before taxes', value: intermediateInr.format(originalPackage), kind: 'subtotal' as const }] : []),
@@ -334,7 +352,7 @@ export default function ItineraryDocument({ p, basePricePreview = false }: { p: 
                         </tr>}
                       </tbody>
                       <tfoot><tr className={styles.totalRow}>
-                        <th scope="row" colSpan={3}>{basePricePreview ? 'Package cost before taxes' : 'Final package cost'}</th>
+                        <th scope="row" colSpan={3}>{excludeTaxes ? 'Total Package Cost (Before Tax)' : 'Final package cost'}</th>
                         <td>{priceLabel(finalInr)}</td>
                       </tr></tfoot>
                     </table>
@@ -351,12 +369,12 @@ export default function ItineraryDocument({ p, basePricePreview = false }: { p: 
                     ) : <p className={styles.priceNote}>Detailed price breakdown requires refreshed pricing.</p>}
                     <dl className={styles.mobilePriceTotal}>
                       <div className={styles.mobilePriceRow}>
-                        <dt>{basePricePreview ? 'Package cost before taxes' : 'Final package cost'}</dt><dd>{priceLabel(finalInr)}</dd>
+                        <dt>{excludeTaxes ? 'Total Package Cost (Before Tax)' : 'Final package cost'}</dt><dd>{priceLabel(finalInr)}</dd>
                       </div>
                     </dl>
                   </div>
-                  <p className={styles.priceNote}>{basePricePreview
-                    ? 'GST and TCS are additional, where applicable.'
+                  <p className={styles.priceNote}>{excludeTaxes
+                    ? 'Applicable GST and TCS are additional to the above-mentioned cost.'
                     : 'Airfare, exchange rates and statutory taxes are subject to change until confirmation.'}</p>
                 </article>
               })}

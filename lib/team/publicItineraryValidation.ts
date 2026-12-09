@@ -10,6 +10,7 @@ const hotel = z.object({
   imageUrl: image.optional(),
 })
 const prices = z.object({
+  showCustomerTaxes: z.boolean().optional(),
   discountInr: money.optional(),
   packageLines: z.array(z.object({ label: text, amount: money })).optional(),
   landBeforeTax: money.optional(), flightsBeforeTax: money.optional(),

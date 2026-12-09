@@ -117,6 +117,7 @@ export function buildPublicPayload(draft: DraftInput, query: QueryInput, quote: 
       })),
       prices: {
         totalWithFlights: positiveMoney(price.totalWithFlights),
+        showCustomerTaxes: price.showCustomerTaxes !== false,
         ...(Array.isArray(price.packageLines) ? {
           packageLines: price.packageLines.map(line => ({
             label: clean(line.label), amount: positiveMoney(line.amount),
