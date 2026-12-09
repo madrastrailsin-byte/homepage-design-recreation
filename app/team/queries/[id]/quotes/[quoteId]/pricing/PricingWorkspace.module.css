@@ -1,0 +1,979 @@
+.optionLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, .95fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.overview {
+  display: contents;
+}
+
+.overview > :nth-child(3) {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+}
+
+.payments {
+  grid-column: 1 / span 2;
+}
+
+.optionLayout > :is(.detailsGrid, .validation) {
+  grid-column: 1 / -1;
+}
+
+.column {
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+
+section.column {
+  display: block;
+}
+
+.overview h3,
+.payments h3 {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+  margin-bottom: 4px;
+}
+
+.scroll {
+  overflow-x: auto;
+  border: 1px solid #d8d5cd;
+  border-radius: 8px;
+}
+
+.costTable,
+.paymentTable {
+  width: 100%;
+  font-size: 12px;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+.costTable {
+  font-size: 13px;
+}
+
+.costTable {
+  table-layout: fixed;
+  min-width: 408px;
+}
+
+.costTable thead th:first-child {
+  width: 12%;
+}
+
+.costTable thead th:nth-child(2) {
+  width: 21%;
+}
+
+.costTable thead th:nth-child(4),
+.costTable thead th:nth-child(5) {
+  width: 14%;
+}
+
+.costTable th[scope='row'] {
+  overflow-wrap: anywhere;
+}
+
+.costTable th,
+.costTable td,
+.paymentTable th,
+.paymentTable td {
+  padding: 5px 4px;
+  text-align: center;
+  vertical-align: middle;
+  border-bottom: 1px solid #dedbd3;
+}
+
+.costTable :is(th, td) {
+  padding: 6px 4px;
+}
+
+.costTable th,
+.paymentTable th {
+  font-weight: 600;
+}
+
+.costTable :is(thead, tfoot),
+.paymentTable thead {
+  background: #eeece5;
+}
+
+.costTable tfoot :is(th, td),
+.paymentTable tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.costTable td:nth-child(n + 3),
+.costTable tfoot td,
+.paymentTable td:nth-child(5) {
+  white-space: nowrap;
+}
+
+.costTable small,
+.paymentTable small,
+.ledger small {
+  display: block;
+  color: #666660;
+  font-size: 11px;
+}
+
+.ledger {
+  margin: 0;
+  border: 1px solid #d8d5cd;
+  border-radius: 8px;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.ledger > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 7px;
+}
+
+.ledger > div + div {
+  border-top: 1px solid #e4e1da;
+}
+
+.ledger dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ledger .ledgerTotal {
+  padding-block: 7px;
+  background: #e8e6df;
+  font-weight: 600;
+}
+
+.ledger .control {
+  width: 6rem;
+  text-align: right;
+}
+
+.breakdown {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.checkLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+input.check {
+  display: inline-grid;
+  place-items: center;
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  flex: 0 0 13px;
+  margin: 0;
+  padding: 0;
+  background: #fff;
+  border: 1px solid #999890;
+  border-radius: 3px;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.check:checked::before {
+  content: '';
+  width: 4px;
+  height: 7px;
+  border: solid #000;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+
+input.control,
+.paymentTable td select.control:not([multiple]) {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 4px 6px;
+  background: #fff;
+  border: 1px solid #d8d5cd;
+  border-radius: 5px;
+  line-height: 1.25;
+}
+
+.paymentTable td select.control:not([multiple]) {
+  appearance: auto;
+  text-align-last: center;
+}
+
+.paymentTable td .control {
+  max-width: 10rem;
+  text-align: center;
+}
+
+.note,
+.validation {
+  margin: 4px 0;
+  color: #625f57;
+  font-size: 12px;
+}
+
+.validation {
+  color: #933e33;
+}
+
+.paymentTable {
+  min-width: 475px;
+  table-layout: fixed;
+}
+
+.paymentTable th:nth-child(1),
+.paymentTable th:nth-child(2) {
+  width: 24%;
+}
+
+.paymentTable th:nth-child(5) {
+  width: 20%;
+}
+
+.paymentFooter {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+  font-size: 13px;
+}
+
+.button {
+  padding: 3px 8px;
+  border: 1px solid #d8d5cd;
+  border-radius: 5px;
+  background: #eeece5;
+}
+
+.button:disabled {
+  opacity: .55;
+}
+
+.remove {
+  color: #933e33;
+  padding-inline: 8px;
+}
+
+.detailsGrid,
+.fieldGrid {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+  align-items: start;
+}
+
+.detailsGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.details {
+  padding: 0 8px 6px;
+  border: 1px solid #d8d5cd;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.details:not([open]) {
+  padding-bottom: 0;
+}
+
+.details .fieldGroup {
+  margin-block: 4px;
+}
+
+.fieldGroup,
+.field {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.fieldGroup legend {
+  font-weight: 600;
+  padding-bottom: 3px;
+}
+
+@media (max-width: 1150px) {
+  .optionLayout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .payments {
+    grid-column: 1 / -1;
+  }
+  .overview > :nth-child(3) {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  .optionLayout,
+  .overview > :nth-child(3),
+  .detailsGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@font-face {
+  font-family: 'DIN Round Pro';
+  src: url('/fonts/din-round/DINRoundPro-Regular.otf') format('opentype');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'DIN Round Pro';
+  src: url('/fonts/din-round/DINRoundPro-Medium.otf') format('opentype');
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'DIN Round Pro';
+  src: url('/fonts/din-round/DINRoundPro-Bold.otf') format('opentype');
+  font-weight: 700;
+  font-display: swap;
+}
+
+.ledger dd,
+.costTable td:nth-child(n+3),
+.control,
+.breakdown,
+.overview input[inputmode="decimal"],
+.overview input[type="number"] {
+  font-family: 'DIN Round Pro', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+}
+
+.ledgerTotal dd {
+  font-weight: 700;
+  font-size: 17px;
+}
+
+
+/* Consistent numerical typography */
+.control[inputmode="decimal"],
+.control[type="number"],
+.paymentTable td:nth-child(2) input,
+.paymentTable td:nth-child(3) small,
+.paymentTable td:nth-child(4) small,
+.paymentTable td:nth-child(5),
+.paymentFooter strong,
+.ledger dd,
+.costTable td:nth-child(n+3),
+.costTable tfoot td {
+  font-family: 'DIN Round Pro', sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.overview {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
+.overview > section[hidden] {
+  display: none;
+}
+
+.overview .costTable {
+  width: 100%;
+  font-size: 15px;
+}
+
+.overview .costTable th,
+.overview .costTable td {
+  padding: 12px 16px;
+}
+
+.overview .costTable thead th {
+  font-size: 14px;
+}
+
+
+.overview {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.overview {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.overview > section.column:first-child {
+  grid-column: 1 / span 2;
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .overview > section.column:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Financial Command Centre */
+.optionLayout {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.overview > section.column:first-child {
+  grid-column: 1 / -1;
+}
+
+.overview > section.column:nth-child(2) {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.overview > .summaryColumn:nth-child(3) {
+  display: contents;
+}
+
+.summaryColumn > section:first-child {
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
+}
+
+.summaryColumn > section:last-child {
+  grid-column: 2;
+  grid-row: 3;
+  min-width: 0;
+}
+
+.optionLayout > .payments {
+  grid-column: 1;
+  grid-row: 3;
+  min-width: 0;
+}
+
+.optionLayout .ledger > div {
+  padding: 12px 16px;
+}
+
+.optionLayout .ledger dt {
+  font-size: 14px;
+}
+
+.optionLayout h3 {
+  margin-bottom: 12px;
+}
+
+@media (max-width: 900px) {
+  .optionLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .overview > section.column:nth-child(2),
+  .summaryColumn > section:first-child,
+  .summaryColumn > section:last-child,
+  .optionLayout > .payments {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+}
+
+/* Accounting Workspace */
+.optionLayout {
+  grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.overview > section.column:first-child {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.overview > section.column:nth-child(2) {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.overview > .summaryColumn:nth-child(3) {
+  display: grid;
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+.summaryColumn > section:first-child,
+.summaryColumn > section:last-child {
+  grid-column: 1;
+  grid-row: auto;
+}
+
+.optionLayout > .payments {
+  grid-column: 1;
+  grid-row: 3;
+}
+
+@media (max-width: 900px) {
+  .optionLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .overview > section.column:first-child,
+  .overview > section.column:nth-child(2),
+  .overview > .summaryColumn:nth-child(3),
+  .optionLayout > .payments {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+}
+
+/* Financial summary workspace */
+.optionLayout {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.financialCards {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.financialCards > div {
+  border: 1px solid #d8d5cd;
+  border-radius: 8px;
+  padding: 20px;
+  text-align: center;
+  background: #faf9f6;
+}
+
+.financialCards span {
+  display: block;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+.financialCards strong {
+  font-family: 'DIN Round Pro', sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.overview > section.column:nth-child(3) {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.overview > .summaryColumn {
+  display: contents;
+}
+
+.summaryColumn > section:first-child {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.optionLayout > .payments {
+  grid-column: 1 / -1;
+  grid-row: 3;
+}
+
+.summaryColumn > section:last-child {
+  grid-column: 1 / -1;
+  grid-row: 4;
+}
+
+.summaryColumn > section:last-child .ledger {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.includedServices {
+  grid-column: 1 / -1;
+  grid-row: 5;
+  border: 1px solid #d8d5cd;
+  border-radius: 8px;
+  padding: 14px;
+}
+
+.includedServices summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.includedServices[open] > section {
+  margin-top: 16px;
+}
+
+@media (max-width: 900px) {
+  .optionLayout,
+  .financialCards,
+  .summaryColumn > section:last-child .ledger {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .overview > section.column:nth-child(3),
+  .summaryColumn > section:first-child,
+  .summaryColumn > section:last-child,
+  .optionLayout > .payments {
+    grid-column: 1 / -1;
+  }
+
+  .summaryColumn > section:first-child { grid-row: 3; }
+  .optionLayout > .payments { grid-row: 4; }
+  .summaryColumn > section:last-child { grid-row: 5; }
+  .includedServices { grid-row: 6; }
+}
+
+/* Financial summary workspace */
+.optionLayout {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.financialCards {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.financialCards > div {
+  border: 1px solid #d8d5cd;
+  border-radius: 8px;
+  padding: 20px;
+  text-align: center;
+  background: #faf9f6;
+}
+
+.financialCards span {
+  display: block;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+.financialCards strong {
+  font-family: 'DIN Round Pro', sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.overview > section.column:nth-child(3) {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.overview > .summaryColumn {
+  display: contents;
+}
+
+.summaryColumn > section:first-child {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.optionLayout > .payments {
+  grid-column: 1 / -1;
+  grid-row: 3;
+}
+
+.summaryColumn > section:last-child {
+  grid-column: 1 / -1;
+  grid-row: 4;
+}
+
+.summaryColumn > section:last-child .ledger {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.includedServices {
+  grid-column: 1 / -1;
+  grid-row: 5;
+  border: 1px solid #d8d5cd;
+  border-radius: 8px;
+  padding: 14px;
+}
+
+.includedServices summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.includedServices[open] > section {
+  margin-top: 16px;
+}
+
+@media (max-width: 900px) {
+  .optionLayout,
+  .financialCards,
+  .summaryColumn > section:last-child .ledger {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .overview > section.column:nth-child(3),
+  .summaryColumn > section:first-child,
+  .summaryColumn > section:last-child,
+  .optionLayout > .payments {
+    grid-column: 1 / -1;
+  }
+
+  .summaryColumn > section:first-child { grid-row: 3; }
+  .optionLayout > .payments { grid-row: 4; }
+  .summaryColumn > section:last-child { grid-row: 5; }
+  .includedServices { grid-row: 6; }
+}
+
+/* Balanced pricing tables */
+.overview > section.column:nth-child(3),
+.summaryColumn > section:first-child {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+}
+
+.overview > section.column:nth-child(3) .ledger,
+.summaryColumn > section:first-child .ledger {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.overview > section.column:nth-child(3) .ledger > div,
+.summaryColumn > section:first-child .ledger > div {
+  flex: 1;
+  min-height: 44px;
+  padding: 8px 16px;
+  box-sizing: border-box;
+  align-items: center;
+}
+
+.overview .ledger .control {
+  height: 28px;
+  min-height: 0;
+  padding: 2px 8px;
+  box-sizing: border-box;
+}
+
+/* Balanced pricing tables */
+.overview > section.column:nth-child(3),
+.summaryColumn > section:first-child {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+}
+
+.overview > section.column:nth-child(3) .ledger,
+.summaryColumn > section:first-child .ledger {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.overview > section.column:nth-child(3) .ledger > div,
+.summaryColumn > section:first-child .ledger > div {
+  flex: 1;
+  min-height: 44px;
+  padding: 8px 16px;
+  box-sizing: border-box;
+  align-items: center;
+}
+
+.overview .ledger .control {
+  height: 28px;
+  min-height: 0;
+  padding: 2px 8px;
+  box-sizing: border-box;
+}
+
+.optionLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+}
+
+.cleanOverview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 24px;
+}
+
+.cleanOverview h3,
+.payments h3 {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.cleanHeading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cleanOverview .ledger > div {
+  min-height: 48px;
+  padding: 8px 14px;
+  box-sizing: border-box;
+  align-items: center;
+}
+
+.cleanOverview .ledger dt,
+.cleanOverview .ledger dd,
+.cleanOverview .control,
+.paymentTable th,
+.paymentTable td,
+.paymentTable .control {
+  font-size: 15px;
+}
+
+.cleanOverview .control {
+  height: 30px;
+  min-height: 0;
+  padding: 2px 8px;
+}
+
+.payments {
+  grid-column: 1 / -1;
+  grid-row: auto !important;
+}
+
+.paymentTable td,
+.paymentTable th {
+  padding: 12px;
+}
+
+@media (max-width: 900px) {
+  .cleanOverview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.cleanOverview .ledger input.control,
+.currencyInput {
+  font-family: 'DIN Round Pro', sans-serif;
+  font-size: 15px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.currencyInput {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.currencyInput input {
+  text-align: right;
+}
+
+.cleanOverview .currencyInput input.control {
+  font-family: 'DIN Round Pro', sans-serif;
+  font-size: inherit;
+  font-weight: 400;
+  text-align: right;
+  width: 140px;
+  font-variant-numeric: tabular-nums;
+}
+
+.payments :global(.mt-finance-entry) label[hidden] {
+  display: none !important;
+}
+.payments :global(.mt-finance-fields) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.payments :global(.mt-finance-entry) {
+  margin: 12px 0;
+  padding: 16px;
+}
+
+.payments .paymentFooter {
+  margin-top: 12px;
+  margin-bottom: 12px;
+}
+
+/* Compact customer collections scrollbar */
+.payments .scroll {
+  max-height: 150px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #b9b6ac transparent;
+}
+
+.payments .paymentTable thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #eeece4;
+}
+
+.payments .paymentTable tr {
+  height: 48px;
+}
+
+/* Compact collections table */
+.payments .scroll {
+  max-height: 152px;
+}
+
+.payments .paymentTable tr {
+  height: 30px;
+}
+
+.payments .paymentTable th,
+.payments .paymentTable td {
+  height: 30px;
+  padding: 4px 10px;
+  box-sizing: border-box;
+  line-height: 20px;
+}
+
+/* Consistent pricing numerals */
+.ledger dd,
+.ledger dd *,
+.paymentTable td:nth-child(1),
+.paymentTable td:nth-child(3),
+.paymentTable td:nth-child(4),
+.ledger input[type="number"],
+.ledger input[inputmode="numeric"],
+.ledger input[inputmode="decimal"] {
+  font-family: 'DIN Round Pro', sans-serif !important;
+  font-variant-numeric: tabular-nums;
+}

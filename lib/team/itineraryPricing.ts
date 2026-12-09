@@ -11,21 +11,30 @@ export function pricingFingerprint(options: unknown, travellers: unknown): strin
       return pricedHotel
     })
     const pricedOption = { ...option, hotels }
+    const validatedPricing = option.pricing?.pricingValidationVersion === 1
     if (Array.isArray(option.costs) && option.costs.some((cost: Record<string, unknown> | null) => cost && 'supplierTerms' in cost)) {
       pricedOption.costs = option.costs.map((cost: Record<string, unknown> | null) => {
         if (!cost || !('supplierTerms' in cost)) return cost
         const pricedCost = { ...cost }
-        delete pricedCost.supplierTerms
+        if (validatedPricing && cost.supplierTerms && typeof cost.supplierTerms === 'object') {
+          const terms = cost.supplierTerms as Record<string, unknown>
+          const payments = Array.isArray(terms.payments) ? terms.payments.map(({ id, mode, amount }) => ({ id, mode, amount })) : terms.payments
+          pricedCost.supplierTerms = { ...terms, payments }
+        } else delete pricedCost.supplierTerms
         return pricedCost
       })
     }
     if (option.pricing && typeof option.pricing === 'object') {
       const pricing = { ...option.pricing }
-      for (const field of ['relatedCash', 'directExpenses', 'tcsRecoveries', 'reconciliationKey', 'taxSettlement']) delete pricing[field]
+      delete pricing.primarySupplierCosts
+      delete pricing.reconciliationKey
+      if (!validatedPricing) {
+        for (const field of ['relatedCash', 'directExpenses', 'tcsRecoveries', 'taxSettlement']) delete pricing[field]
+      }
       if (pricing.collectionPricingVersion === 1 && Array.isArray(pricing.customerPayments)) {
         pricing.customerPayments = pricing.customerPayments.map((payment: Record<string, unknown>) => {
           const planned = { ...payment }
-          delete planned.received
+          if (!validatedPricing || payment.mode !== 'Cash') delete planned.received
           delete planned.receiptReference
           return planned
         })

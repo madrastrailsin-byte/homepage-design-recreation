@@ -280,7 +280,12 @@ function OptionSubtotal({ costs, travellers, rates }: {
         ].map(([label, amount]) => (
           <div key={String(label)}>
             <span>{label}</span>
-            <strong>{pending ? 'Pending' : formatInr(Number(amount))}</strong>
+            <strong style={{
+  fontFamily: "'DIN Round Pro', sans-serif",
+  fontSize: '17px',
+  fontWeight: 700,
+  fontVariantNumeric: 'tabular-nums'
+}}>{pending ? 'Pending' : formatInr(Number(amount))}</strong>
           </div>
         ))}
       </div>

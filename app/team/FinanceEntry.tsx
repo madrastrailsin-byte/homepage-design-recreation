@@ -22,8 +22,9 @@ export default function FinanceEntry({
   const collection = section === 'Collections'
   const refund = section === 'Customer Refunds'
   const customerTransaction = collection || refund
-  const [bookingId, setBookingId] = useState('')
-  const [party, setParty] = useState('')
+  const compact = collection && bookings.length === 1
+  const [bookingId, setBookingId] = useState(compact ? bookings[0].id : '')
+  const [party, setParty] = useState(compact ? bookings[0].customer_name : '')
   const [mode, setMode] = useState('Bank Transfer')
   const [account, setAccount] = useState('MadrasTrails — IndusInd Bank')
   const [busy, setBusy] = useState(false)
@@ -59,9 +60,12 @@ export default function FinanceEntry({
       const db = createSupabaseBrowserClient()
 
       transactionId.current ??= crypto.randomUUID()
-      const { error: saveError } = await db.rpc('record_team_financial_transaction', {
+      const { error: saveError } = await db.rpc(collection
+        ? 'record_team_customer_collection'
+        : 'record_team_financial_transaction', {
+
         p_id: transactionId.current,
-        p_kind: refund ? 'customer_refund' : collection ? 'collection' : 'vendor_payment',
+        ...(!collection ? { p_kind: refund ? 'customer_refund' : 'vendor_payment' } : {}),
         p_body: {
           query_id: bookingId,
           date: value('date'),
@@ -94,10 +98,10 @@ export default function FinanceEntry({
 
   return (
     <form className="mt-finance-entry" onSubmit={submit}>
-      <h3>{refund ? 'Record Customer Refund' : collection ? 'Record Collection' : 'Record Vendor Payment'}</h3>
+      <h3>{refund ? 'Record Customer Refund' : collection ? 'Add Payment' : 'Record Vendor Payment'}</h3>
 
       <div className="mt-finance-fields">
-        <label>Booking ID
+        <label hidden={compact}>Booking ID
           <select required value={bookingId}
             onChange={e => {
               setBookingId(e.target.value)
@@ -114,7 +118,7 @@ export default function FinanceEntry({
           </select>
         </label>
 
-        <label>{refund ? 'Refund Recipient' : collection ? 'Received From' : 'Vendor Name'}
+        <label hidden={compact}>{refund ? 'Refund Recipient' : collection ? 'Received From' : 'Vendor Name'}
           <input required value={party}
             onChange={e => setParty(e.target.value)} />
         </label>
@@ -140,7 +144,7 @@ export default function FinanceEntry({
           </select>
         </label>}
 
-        {refund ? null : collection ? <label>Received Into
+        {refund ? null : collection ? <label hidden={compact}>Received Into
           <select value={account}
             onChange={e => setAccount(e.target.value)}>
             {mode === 'Cash' ? (
@@ -166,7 +170,7 @@ export default function FinanceEntry({
           <input name="reference" required={refund || mode !== 'Cash'} />
         </label>
 
-        <label>Purpose
+        <label hidden={compact}>Purpose
           <input name="purpose" />
         </label>
 
@@ -184,7 +188,7 @@ export default function FinanceEntry({
           Cancel
         </button>
         <button type="submit" disabled={busy}>
-          {busy ? 'Saving…' : 'Save Transaction'}
+          {busy ? 'Saving…' : compact ? 'Save Payment' : 'Save Transaction'}
         </button>
       </div>
     </form>

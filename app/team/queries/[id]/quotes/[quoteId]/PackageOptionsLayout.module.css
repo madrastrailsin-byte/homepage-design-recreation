@@ -214,3 +214,12 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Numerical typography standard */
+.lineTotal,
+.lineTotal input[type="number"],
+.lineTotal input[inputmode="decimal"],
+.lineTotal input[inputmode="numeric"] {
+  font-family: 'DIN Round Pro', sans-serif !important;
+  font-variant-numeric: tabular-nums;
+}
