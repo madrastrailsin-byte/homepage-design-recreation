@@ -209,96 +209,128 @@
 .unavailableCard h1 { margin-top: 32px; font-size: 36px; font-weight: 400; }
 .unavailableCard p { margin-top: 18px; color: #67747a; font-size: 13px; line-height: 1.7; }
 
-@media (max-width: 700px) {
-  .canvas { padding: 0; }
-  .masthead { min-height: 88px; padding: 21px 22px; }
-  .brand { width: 190px; }
-  .reference span { font-size: 7px; }
-  .reference strong { font-size: 11px; }
-  .hero { display: block; min-height: 0; padding: 35px 22px 30px; }
-  .heroCopy { max-width: none; }
-  .heroCopy h1 { font-size: 43px; }
-  .tripCard { margin-top: 32px; width: 100%; }
-  .demoNotice { padding: 12px 22px; }
-  .section { padding: 40px 22px 0; }
-  .sectionTitle h2 { font-size: 27px; white-space: normal; }
-  .dayPhotoWrap { height: 170px; }
-  .dayDetails { padding: 22px 20px; }
-  .dayDetails h3 { font-size: 24px; }
-  .costCard { padding: 22px 17px; }
-  .hotel { grid-template-columns: minmax(0, 1fr); gap: 15px; padding: 25px 22px; }
-  .hotelWithPhoto { grid-template-columns: 104px minmax(0, 1fr); }
-  .hotelPhoto { width: 104px; height: 95px; }
-  .hotel h4 { font-size: 24px; }
-  .hotelFacts { grid-column: 1 / -1; flex-direction: row; align-items: center; padding: 0; border: 0; }
-  .priceIntro { display: block; }
-  .priceIntro > div + div { margin-top: 12px; }
-  .costTable thead th, .costTable tbody td, .costTable tbody th { padding: 12px 6px; }
-  .rowDetail { display: block; margin: 3px 0 0; font-size: 10px; }
-  .costTable tfoot th, .costTable tfoot td { padding: 16px 10px; }
-  .footer { margin: 40px 22px 0; padding-bottom: 30px; }
-  .expired { margin: 24px 22px 0; }
+@media screen and (max-width: 700px) {
+  .canvas:where(:not([data-pdf-layout])) { padding: 0; }
+  :where(.canvas:not([data-pdf-layout])) .masthead { min-height: 88px; padding: 21px 22px; }
+  :where(.canvas:not([data-pdf-layout])) .brand { width: 190px; }
+  :where(.canvas:not([data-pdf-layout])) .reference span { font-size: 7px; }
+  :where(.canvas:not([data-pdf-layout])) .reference strong { font-size: 11px; }
+  :where(.canvas:not([data-pdf-layout])) .hero { display: block; min-height: 0; padding: 35px 22px 30px; }
+  :where(.canvas:not([data-pdf-layout])) .heroCopy { max-width: none; }
+  :where(.canvas:not([data-pdf-layout])) .heroCopy h1 { font-size: 43px; }
+  :where(.canvas:not([data-pdf-layout])) .tripCard { margin-top: 32px; width: 100%; }
+  :where(.canvas:not([data-pdf-layout])) .demoNotice { padding: 12px 22px; }
+  :where(.canvas:not([data-pdf-layout])) .section { padding: 40px 22px 0; }
+  :where(.canvas:not([data-pdf-layout])) .sectionTitle h2 { font-size: 27px; white-space: normal; }
+  :where(.canvas:not([data-pdf-layout])) .dayPhotoWrap { height: 170px; }
+  :where(.canvas:not([data-pdf-layout])) .dayDetails { padding: 22px 20px; }
+  :where(.canvas:not([data-pdf-layout])) .dayDetails h3 { font-size: 24px; }
+  :where(.canvas:not([data-pdf-layout])) .costCard { padding: 22px 17px; }
+  :where(.canvas:not([data-pdf-layout])) .hotel { grid-template-columns: minmax(0, 1fr); gap: 15px; padding: 25px 22px; }
+  :where(.canvas:not([data-pdf-layout])) .hotelWithPhoto { grid-template-columns: 104px minmax(0, 1fr); }
+  :where(.canvas:not([data-pdf-layout])) .hotelPhoto { width: 104px; height: 95px; }
+  :where(.canvas:not([data-pdf-layout])) .hotel h4 { font-size: 24px; }
+  :where(.canvas:not([data-pdf-layout])) .hotelFacts { grid-column: 1 / -1; flex-direction: row; align-items: center; padding: 0; border: 0; }
+  :where(.canvas:not([data-pdf-layout])) .priceIntro { display: block; }
+  :where(.canvas:not([data-pdf-layout])) .priceIntro > div + div { margin-top: 12px; }
+  :where(.canvas:not([data-pdf-layout])) .costTable thead th, :where(.canvas:not([data-pdf-layout])) .costTable tbody td, :where(.canvas:not([data-pdf-layout])) .costTable tbody th { padding: 12px 6px; }
+  :where(.canvas:not([data-pdf-layout])) .rowDetail { display: block; margin: 3px 0 0; font-size: 10px; }
+  :where(.canvas:not([data-pdf-layout])) .costTable tfoot th, :where(.canvas:not([data-pdf-layout])) .costTable tfoot td { padding: 16px 10px; }
+  :where(.canvas:not([data-pdf-layout])) .footer { margin: 40px 22px 0; padding-bottom: 30px; }
+  :where(.canvas:not([data-pdf-layout])) .expired { margin: 24px 22px 0; }
 }
-
-@page { size: A4 portrait; margin: 12mm 12mm 15mm; }
-@media print {
-  :global(html):has(.canvas), :global(body):has(.canvas) { margin: 0 !important; padding: 0 !important; background: #fffdf8 !important; }
-  .canvas { padding: 0; background: #fffdf8; min-height: 0; }
-  .document { max-width: none; width: 100%; overflow: visible; background: transparent; box-shadow: none; }
-  .content { position: relative; z-index: 1; }
-  /* A fixed watermark repeats once on each printed A4 sheet. */
-  .watermark { position: fixed; top: 33%; left: 22%; width: 56%; opacity: .026; filter: grayscale(1); }
-  .masthead { min-height: 0; padding: 0 0 17px; }
-  .brand { width: 225px; }
-  .hero { min-height: 270px; padding: 27px 25px; gap: 18px; }
-  .heroCopy h1 { font-size: 39px; }
-  .heroCopy { max-width: 51%; }
-  .tripCard { flex-basis: 265px; width: 265px; padding: 18px 20px; }
-  .tripRow { font-size: 11.25pt; margin-top: 10px; gap: 11px; line-height: 1.4; }
-  .tripRow span { flex-basis: 18px; font-size: 19px; }
-  .tripCardKicker { margin-bottom: 13px; font-size: 10pt; }
-  .prepared { margin-bottom: 13px; font-size: 11px; }
-  .introduction { font-size: 11px; line-height: 1.6; }
-  .goldAccent { margin-top: 13px; }
-  .demoNotice { padding: 10px 0; }
-  .section { padding: 31px 0 0; }
-  .sectionTitle { margin-bottom: 18px; }
-  .sectionTitle h2 { font-size: 26px; }
-  .days { gap: 16px; }
-  .dayPhotoWrap { height: 135px; }
-  .dayDetails { padding: 18px 22px; }
-  .dayDetails h3 { font-size: 23px; margin-top: 12px; }
-  .dayDescription { font-size: 11px; line-height: 1.65; margin-top: 9px; }
-  .dayActivities { margin-top: 12px; padding-top: 11px; }
-  .activityParagraph, .activityList li { font-size: 11px; line-height: 1.65; }
-  .overnight { margin-top: 12px; }
-  .hotel { min-height: 100px; padding: 21px 22px; gap: 19px; }
-  .hotelWithPhoto { grid-template-columns: 112px minmax(0, 1fr) auto; }
-  .hotelPhoto { width: 112px; height: 92px; }
-  .hotelKicker { font-size: 10.5pt; }
-  .hotel h4 { font-size: 24px; }
-  .hotelLocation { font-size: 11.5pt; }
-  .hotelFacts { gap: 8px; padding-left: 16px; }
-  .hotelFacts span { font-size: 11.5pt; padding: 7px 10px; }
-  .costCard { padding: 21px 22px; }
-  .priceIntro { padding-bottom: 16px; }
-  .priceIntroLabel { font-size: 10.5pt; }
-  .priceIntro p { font-size: 11.5pt; }
-  .costTable thead th { padding: 12px 10px; }
-  .costTable tbody td, .costTable tbody th { padding: 12px 10px; }
-  .costTable .taxRow th, .costTable .taxRow td { padding-top: 10px; padding-bottom: 10px; }
-  .rowDetail { font-size: 10.5pt; }
-  .costTable tfoot th, .costTable tfoot td { padding: 16px 13px; }
-  .termsSection { padding-top: 34px; }
-  .bulletList { gap: 10px; }
-  .bulletList li, .notes { font-size: 11px; }
-  .footer { margin: 35px 0 0; padding: 16px 0; }
-  .whatsappLink { display: none; }
-  .masthead, .hero, .dayCard, .stayCard, .costCard, .costTable, .tripCard, .expired, .demoNotice {
-    -webkit-print-color-adjust: exact; print-color-adjust: exact;
-  }
-  .sectionTitle, .hotel, .footer { break-inside: avoid; }
-  .sectionTitle { break-after: avoid; }
+/* A4 styles share the itinerary markup and cascade with the screen design. */
+:where(.canvas[data-pdf-layout]) {
+  padding: 0;
+  background: #fffdf8;
+  min-height: 0;
+}
+:where(.canvas[data-pdf-layout]) .document {
+  max-width: none;
+  width: 100%;
+  overflow: visible;
+  background: transparent;
+  box-shadow: none;
+}
+:where(.canvas[data-pdf-layout]) .content { position: relative; z-index: 1; }
+:where(.canvas[data-pdf-layout]) .watermark {
+  position: fixed;
+  top: 33%;
+  left: 22%;
+  width: 56%;
+  opacity: .026;
+  filter: grayscale(1);
+}
+:where(.canvas[data-pdf-layout]) .masthead { min-height: 0; padding: 0 0 17px; }
+:where(.canvas[data-pdf-layout]) .brand { width: 225px; }
+:where(.canvas[data-pdf-layout]) .hero {
+  min-height: 270px;
+  padding: 27px 25px;
+  gap: 18px;
+}
+:where(.canvas[data-pdf-layout]) .heroCopy h1 { font-size: 39px; }
+:where(.canvas[data-pdf-layout]) .heroCopy { max-width: 51%; }
+:where(.canvas[data-pdf-layout]) .tripCard {
+  flex-basis: 265px;
+  width: 265px;
+  padding: 18px 20px;
+}
+:where(.canvas[data-pdf-layout]) .tripRow {
+  font-size: 11.25pt;
+  margin-top: 10px;
+  gap: 11px;
+  line-height: 1.4;
+}
+:where(.canvas[data-pdf-layout]) .tripRow span { flex-basis: 18px; font-size: 19px; }
+:where(.canvas[data-pdf-layout]) .tripCardKicker { margin-bottom: 13px; font-size: 10pt; }
+:where(.canvas[data-pdf-layout]) .prepared { margin-bottom: 13px; font-size: 11px; }
+:where(.canvas[data-pdf-layout]) .introduction { font-size: 11px; line-height: 1.6; }
+:where(.canvas[data-pdf-layout]) .goldAccent { margin-top: 13px; }
+:where(.canvas[data-pdf-layout]) .demoNotice { padding: 10px 0; }
+:where(.canvas[data-pdf-layout]) .section { padding: 31px 0 0; }
+:where(.canvas[data-pdf-layout]) .sectionTitle { margin-bottom: 18px; }
+:where(.canvas[data-pdf-layout]) .sectionTitle h2 { font-size: 26px; }
+:where(.canvas[data-pdf-layout]) .days { gap: 16px; }
+:where(.canvas[data-pdf-layout]) .dayPhotoWrap { height: 135px; }
+:where(.canvas[data-pdf-layout]) .dayDetails { padding: 18px 22px; }
+:where(.canvas[data-pdf-layout]) .dayDetails h3 { font-size: 23px; margin-top: 12px; }
+:where(.canvas[data-pdf-layout]) .dayDescription {
+  font-size: 11px;
+  line-height: 1.65;
+  margin-top: 9px;
+}
+:where(.canvas[data-pdf-layout]) .dayActivities { margin-top: 12px; padding-top: 11px; }
+:where(.canvas[data-pdf-layout]) .activityParagraph, :where(.canvas[data-pdf-layout]) .activityList li { font-size: 11px; line-height: 1.65; }
+:where(.canvas[data-pdf-layout]) .overnight { margin-top: 12px; }
+:where(.canvas[data-pdf-layout]) .hotel {
+  min-height: 100px;
+  padding: 21px 22px;
+  gap: 19px;
+}
+:where(.canvas[data-pdf-layout]) .hotelWithPhoto { grid-template-columns: 112px minmax(0, 1fr) auto; }
+:where(.canvas[data-pdf-layout]) .hotelPhoto { width: 112px; height: 92px; }
+:where(.canvas[data-pdf-layout]) .hotelKicker { font-size: 10.5pt; }
+:where(.canvas[data-pdf-layout]) .hotel h4 { font-size: 24px; }
+:where(.canvas[data-pdf-layout]) .hotelLocation { font-size: 11.5pt; }
+:where(.canvas[data-pdf-layout]) .hotelFacts { gap: 8px; padding-left: 16px; }
+:where(.canvas[data-pdf-layout]) .hotelFacts span { font-size: 11.5pt; padding: 7px 10px; }
+:where(.canvas[data-pdf-layout]) .costCard { padding: 21px 22px; }
+:where(.canvas[data-pdf-layout]) .priceIntro { padding-bottom: 16px; }
+:where(.canvas[data-pdf-layout]) .priceIntroLabel { font-size: 10.5pt; }
+:where(.canvas[data-pdf-layout]) .priceIntro p { font-size: 11.5pt; }
+:where(.canvas[data-pdf-layout]) .costTable thead th { padding: 12px 10px; }
+:where(.canvas[data-pdf-layout]) .costTable tbody td, :where(.canvas[data-pdf-layout]) .costTable tbody th { padding: 12px 10px; }
+:where(.canvas[data-pdf-layout]) .costTable .taxRow th, :where(.canvas[data-pdf-layout]) .costTable .taxRow td { padding-top: 10px; padding-bottom: 10px; }
+:where(.canvas[data-pdf-layout]) .rowDetail { font-size: 10.5pt; }
+:where(.canvas[data-pdf-layout]) .costTable tfoot th, :where(.canvas[data-pdf-layout]) .costTable tfoot td { padding: 16px 13px; }
+:where(.canvas[data-pdf-layout]) .termsSection { padding-top: 34px; }
+:where(.canvas[data-pdf-layout]) .bulletList { gap: 10px; }
+:where(.canvas[data-pdf-layout]) .bulletList li, :where(.canvas[data-pdf-layout]) .notes { font-size: 11px; }
+:where(.canvas[data-pdf-layout]) .footer { margin: 35px 0 0; padding: 16px 0; }
+:where(.canvas[data-pdf-layout]) .whatsappLink { display: none; }
+:where(.canvas[data-pdf-layout]) .masthead, :where(.canvas[data-pdf-layout]) .hero, :where(.canvas[data-pdf-layout]) .dayCard, :where(.canvas[data-pdf-layout]) .stayCard, :where(.canvas[data-pdf-layout]) .costCard, :where(.canvas[data-pdf-layout]) .costTable, :where(.canvas[data-pdf-layout]) .tripCard, :where(.canvas[data-pdf-layout]) .expired, :where(.canvas[data-pdf-layout]) .demoNotice {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 
 /* Cinematic luxury editorial */
@@ -420,33 +452,25 @@
   border-color: #d8d9d0;
 }
 
-@media print {
-  .canvas, .document {
-    background: #f7f5ef;
-  }
+.canvas:where([data-pdf-layout]), :where(.canvas[data-pdf-layout]) .document {
+  background: #f7f5ef;
+}
 
-  .hero {
-    min-height: 290px;
-    break-inside: avoid;
-  }
+:where(.canvas[data-pdf-layout]) .hero {
+  min-height: 290px;
+}
 
-  .section {
-    padding-top: 25px;
-  }
+:where(.canvas[data-pdf-layout]) .section {
+  padding-top: 25px;
+}
 
-  .sectionTitle h2 {
-    font-size: 28px;
-  }
+:where(.canvas[data-pdf-layout]) .sectionTitle h2 {
+  font-size: 28px;
+}
 
-  .costCard {
-    break-inside: avoid;
-  }
-
-  .sectionTitle, .hero, .tripCard,
-  .dayCard, .stayCard, .costTable {
-    print-color-adjust: exact;
-    -webkit-print-color-adjust: exact;
-  }
+:where(.canvas[data-pdf-layout]) .sectionTitle, :where(.canvas[data-pdf-layout]) .hero, :where(.canvas[data-pdf-layout]) .tripCard, :where(.canvas[data-pdf-layout]) .dayCard, :where(.canvas[data-pdf-layout]) .stayCard, :where(.canvas[data-pdf-layout]) .costTable {
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
 }
 
 /* Full-page cinematic cover */
@@ -499,19 +523,8 @@
   display: none;
 }
 
-@media print {
-  .hero {
-    aspect-ratio: auto;
-    height: 267mm;
-    min-height: 0;
-    padding: 12mm;
-    break-inside: avoid;
-    break-after: page;
-  }
-
-  .heroCopy h1 {
-    font-size: 48pt;
-  }
+:where(.canvas[data-pdf-layout]) .heroCopy h1 {
+  font-size: 48pt;
 }
 
 /* Full-page cinematic cover */
@@ -564,19 +577,15 @@
   display: none;
 }
 
-@media print {
-  .hero {
-    aspect-ratio: auto;
-    height: 267mm;
-    min-height: 0;
-    padding: 12mm;
-    break-inside: avoid;
-    break-after: page;
-  }
+:where(.canvas[data-pdf-layout]) .hero {
+  aspect-ratio: auto;
+  height: 267mm;
+  min-height: 0;
+  padding: 12mm;
+}
 
-  .heroCopy h1 {
-    font-size: 48pt;
-  }
+:where(.canvas[data-pdf-layout]) .heroCopy h1 {
+  font-size: 48pt;
 }
 
 /* Cream editorial cover masthead */
@@ -591,11 +600,9 @@
   color: #202522;
 }
 
-@media print {
-  .hero .masthead {
-    margin: -12mm -12mm 0;
-    padding: 6mm 12mm;
-  }
+:where(.canvas[data-pdf-layout]) .hero .masthead {
+  margin: -12mm -12mm 0;
+  padding: 6mm 12mm;
 }
 
 /* Luxury editorial readability */
@@ -627,26 +634,28 @@
 }
 
 @media screen and (max-width: 700px) {
-  .dayDetails h3 { font-size: 29px; }
-  .dayDescription, .activityParagraph,
-  .activityList li { font-size: 18px; }
-  .costTable { min-width: 480px; }
-  .hotelWithPhoto { grid-template-columns: minmax(0, 1fr); }
-  .hotelPhoto { width: 100%; height: 190px; }
+  :where(.canvas:not([data-pdf-layout])) .dayDetails h3 { font-size: 29px; }
+  :where(.canvas:not([data-pdf-layout])) .dayDescription, :where(.canvas:not([data-pdf-layout])) .activityParagraph, :where(.canvas:not([data-pdf-layout])) .activityList li { font-size: 18px; }
+  :where(.canvas:not([data-pdf-layout])) .costTable { min-width: 480px; }
+  :where(.canvas:not([data-pdf-layout])) .hotelWithPhoto { grid-template-columns: minmax(0, 1fr); }
+  :where(.canvas:not([data-pdf-layout])) .hotelPhoto { width: 100%; height: 190px; }
 }
 
-@media print {
-  .dayDetails h3 { font-size: 23pt; }
-  .dayDescription, .activityParagraph,
-  .activityList li { font-size: 12.5pt; }
-  .overnight { font-size: 12pt; }
-  .costTable th, .costTable td { padding-left: 7px; padding-right: 7px; }
-  .rowDetail { font-size: 11pt; }
-  .hotelWithPhoto {
-    grid-template-columns: 140px minmax(0, 1fr) auto;
-  }
-  .hotelPhoto { width: 140px; height: 105px; }
+:where(.canvas[data-pdf-layout]) .dayDetails h3 { font-size: 23pt; }
+
+:where(.canvas[data-pdf-layout]) .dayDescription, :where(.canvas[data-pdf-layout]) .activityParagraph, :where(.canvas[data-pdf-layout]) .activityList li { font-size: 12.5pt; }
+
+:where(.canvas[data-pdf-layout]) .overnight { font-size: 12pt; }
+
+:where(.canvas[data-pdf-layout]) .costTable th, :where(.canvas[data-pdf-layout]) .costTable td { padding-left: 7px; padding-right: 7px; }
+
+:where(.canvas[data-pdf-layout]) .rowDetail { font-size: 11pt; }
+
+:where(.canvas[data-pdf-layout]) .hotelWithPhoto {
+  grid-template-columns: 140px minmax(0, 1fr) auto;
 }
+
+:where(.canvas[data-pdf-layout]) .hotelPhoto { width: 140px; height: 105px; }
 
 /* Final cover and pricing refinements */
 .hero .masthead { background: #f7f5ef; }
@@ -675,9 +684,7 @@
 .rowDetail { font-size: 12px; }
 .priceIntro p { font-size: 14px; }
 
-@media print {
-  .rowDetail { font-size: 9pt; }
-}
+:where(.canvas[data-pdf-layout]) .rowDetail { font-size: 9pt; }
 
 /* Typography fine-tuning */
 .rowDetail { font-size: 14.4px; }
@@ -689,8 +696,7 @@
 .activityParagraph,
 .activityList li,
 .quotationKicker,
-.costCard,
-.revisionSection {
+.costCard {
   font-size: var(--itinerary-body-size);
   font-weight: 400;
 }
@@ -703,17 +709,15 @@
 .notes { font-size: 13.65px; }
 
 @media screen and (max-width: 700px) {
-  .canvas { --itinerary-body-size: 15.3px; }
+  .canvas:where(:not([data-pdf-layout])) { --itinerary-body-size: 15.3px; }
 }
 
-@media print {
-  .rowDetail { font-size: 10.8pt; }
+:where(.canvas[data-pdf-layout]) .rowDetail { font-size: 10.8pt; }
 
-  .canvas { --itinerary-body-size: 10.625pt; }
+:where(.canvas[data-pdf-layout]) { --itinerary-body-size: 10.625pt; }
 
-  .bulletList li,
-  .notes { font-size: 11.55px; }
-}
+:where(.canvas[data-pdf-layout]) .bulletList li,
+  :where(.canvas[data-pdf-layout]) .notes { font-size: 11.55px; }
 
 /* Living Atlas cover typography */
 .heroCopy h1 {
@@ -723,22 +727,8 @@
 }
 
 /* Clean ivory PDF page margins */
-@media print {
-  @page {
-    background-color: #f7f5ef;
-  }
-
-  :global(html):has(.canvas),
-  :global(body):has(.canvas) {
-    background: #f7f5ef !important;
-    color-scheme: light !important;
-    print-color-adjust: exact !important;
-    -webkit-print-color-adjust: exact !important;
-  }
-
-  .canvas {
-    background: #f7f5ef !important;
-  }
+:where(.canvas[data-pdf-layout]) {
+  background: #f7f5ef !important;
 }
 
 
@@ -903,44 +893,33 @@
 }
 
 @media screen and (max-width: 700px) {
-  .bookingGrid,
-  .bookingNotes {
+  :where(.canvas:not([data-pdf-layout])) .bookingGrid,
+  :where(.canvas:not([data-pdf-layout])) .bookingNotes {
     grid-template-columns: 1fr;
   }
 }
 
-@media print {
-  .bookingClosing {
-    break-before: page;
-    page-break-before: always;
-    margin-top: 0;
-    padding-top: 0;
-  }
+:where(.canvas[data-pdf-layout]) .bookingClosing {
+  margin-top: 0;
+  padding-top: 0;
+}
 
-  .bookingGrid,
-  .bookingNotes,
-  .thankYou,
-  .closingFooter {
-    break-inside: avoid;
-  }
+:where(.canvas[data-pdf-layout]) .bookingCard {
+  padding: 10px;
+}
 
-  .bookingCard {
-    padding: 10px;
-  }
+:where(.canvas[data-pdf-layout]) .bookingCard h3 {
+  font-size: 13pt;
+}
 
-  .bookingCard h3 {
-    font-size: 13pt;
-  }
+:where(.canvas[data-pdf-layout]) .bookingTable,
+  :where(.canvas[data-pdf-layout]) .bankDetails dd {
+  font-size: 10pt;
+}
 
-  .bookingTable,
-  .bankDetails dd {
-    font-size: 10pt;
-  }
-
-  .bookingNotes,
-  .bookingSmall {
-    font-size: 9pt;
-  }
+:where(.canvas[data-pdf-layout]) .bookingNotes,
+  :where(.canvas[data-pdf-layout]) .bookingSmall {
+  font-size: 9pt;
 }
 
 /* Balanced editorial closing layout */
@@ -987,41 +966,39 @@
 }
 
 @media screen and (max-width: 700px) {
-  .bookingGrid {
+  :where(.canvas:not([data-pdf-layout])) .bookingGrid {
     grid-template-columns: 1fr;
   }
 
-  .bookingGrid > .bookingCard:first-child {
+  :where(.canvas:not([data-pdf-layout])) .bookingGrid > .bookingCard:first-child {
     width: 100%;
   }
 }
 
-@media print {
-  .bookingGrid {
-    gap: 10px;
-  }
+:where(.canvas[data-pdf-layout]) .bookingGrid {
+  gap: 10px;
+}
 
-  .bookingCard h3 {
-    font-size: 15pt;
-  }
+:where(.canvas[data-pdf-layout]) .bookingCard h3 {
+  font-size: 15pt;
+}
 
-  .bankDetails dt,
-  .bankDetails dd,
-  .bookingTable {
-    font-size: 11pt;
-  }
+:where(.canvas[data-pdf-layout]) .bankDetails dt,
+  :where(.canvas[data-pdf-layout]) .bankDetails dd,
+  :where(.canvas[data-pdf-layout]) .bookingTable {
+  font-size: 11pt;
+}
 
-  .bankDetails {
-    gap: 4px 10px;
-  }
+:where(.canvas[data-pdf-layout]) .bankDetails {
+  gap: 4px 10px;
+}
 
-  .bookingTable td {
-    padding: 4px 0;
-  }
+:where(.canvas[data-pdf-layout]) .bookingTable td {
+  padding: 4px 0;
+}
 
-  .thankYou {
-    padding: 25px 0 20px;
-  }
+:where(.canvas[data-pdf-layout]) .thankYou {
+  padding: 25px 0 20px;
 }
 
 
@@ -1043,35 +1020,33 @@
   padding: 18px 0 10px;
 }
 
-@media print {
-  .bookingClosing {
-    display: flex;
-    flex-direction: column;
-    box-sizing: border-box;
-    min-height: 255mm;
-    margin-bottom: 0;
-  }
+:where(.canvas[data-pdf-layout]) .bookingClosing {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: 255mm;
+  margin-bottom: 0;
+}
 
-  .bookingGrid {
-    row-gap: 7mm;
-  }
+:where(.canvas[data-pdf-layout]) .bookingGrid {
+  row-gap: 7mm;
+}
 
-  .bookingNotes {
-    margin-top: 5mm;
-  }
+:where(.canvas[data-pdf-layout]) .bookingNotes {
+  margin-top: 5mm;
+}
 
-  .thankYou {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding: 12mm 0 8mm;
-  }
+:where(.canvas[data-pdf-layout]) .thankYou {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 12mm 0 8mm;
+}
 
-  .closingFooter {
-    margin-top: auto;
-    padding: 5mm 0 2mm;
-  }
+:where(.canvas[data-pdf-layout]) .closingFooter {
+  margin-top: auto;
+  padding: 5mm 0 2mm;
 }
 
 
@@ -1080,14 +1055,12 @@
   margin-bottom: 24px;
 }
 
-@media print {
-  .bookingClosing {
-    min-height: 245mm;
-  }
+:where(.canvas[data-pdf-layout]) .bookingClosing {
+  min-height: 245mm;
+}
 
-  .closingFooter {
-    margin-bottom: 5mm;
-  }
+:where(.canvas[data-pdf-layout]) .closingFooter {
+  margin-bottom: 5mm;
 }
 
 
@@ -1104,23 +1077,20 @@
   letter-spacing: -.045em;
 }
 
-@media print {
-  .bookingClosing {
-    min-height: 265mm;
-    margin-block: 0;
-    padding-block: 0;
-  }
+:where(.canvas[data-pdf-layout]) .bookingClosing {
+  min-height: 265mm;
+  margin-block: 0;
+  padding-block: 0;
+}
 
-  .bookingGrid {
-    margin-top: 7mm;
-  }
+:where(.canvas[data-pdf-layout]) .bookingGrid {
+  margin-top: 7mm;
+}
 
-  .closingFooter {
-    margin-top: auto;
-    margin-bottom: 0;
-    padding-bottom: 2mm;
-    break-inside: avoid;
-  }
+:where(.canvas[data-pdf-layout]) .closingFooter {
+  margin-top: auto;
+  margin-bottom: 0;
+  padding-bottom: 2mm;
 }
 
 
@@ -1131,37 +1101,34 @@
   box-shadow: 0 -3px 0 0 #f7f5ef !important;
 }
 
-@media print {
-  .hero {
-    border: none !important;
-    outline: none !important;
-  }
+:where(.canvas[data-pdf-layout]) .hero {
+  border: none !important;
+  outline: none !important;
+}
 
-  .hero .masthead::after {
-    display: block !important;
-    content: '';
-    position: absolute;
-    top: -3px;
-    left: 0;
-    right: 0;
-    width: auto;
-    height: 4px;
-    background: #f7f5ef;
-    border: none;
-    border-radius: 0;
-    transform: none;
-  }
+:where(.canvas[data-pdf-layout]) .hero .masthead::after {
+  display: block !important;
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: 0;
+  right: 0;
+  width: auto;
+  height: 4px;
+  background: #f7f5ef;
+  border: none;
+  border-radius: 0;
+  transform: none;
 }
 
 .mobilePricing, .printNotes { display: none; }
 
-@media print {
-  .bulletList.screenNotes { display: none; }
-  .printNotes { display: block; }
-}
+:where(.canvas[data-pdf-layout]) .bulletList.screenNotes { display: none; }
+
+:where(.canvas[data-pdf-layout]) .printNotes { display: block; }
 
 @media screen and (max-width: 700px) {
-  .hero {
+  :where(.canvas:not([data-pdf-layout])) .hero {
     --mobile-cover-inset: clamp(22px, 8vw, 42px);
     display: flex;
     justify-content: flex-start;
@@ -1169,26 +1136,26 @@
     min-height: 540px;
     padding: 0 var(--mobile-cover-inset) 32px;
   }
-  .hero .masthead {
+  :where(.canvas:not([data-pdf-layout])) .hero .masthead {
     margin: 0 calc(-1 * var(--mobile-cover-inset));
     padding-inline: var(--mobile-cover-inset);
   }
-  .heroCopy { max-width: none; padding-top: 28px; overflow-wrap: anywhere; }
-  .prepared { margin-bottom: 19px; }
-  .prepared strong { display: block; margin-top: 3px; line-height: 1.25; }
-  .heroCopy h1 { font-size: clamp(34px, 8vw, 52px); }
-  .introduction { margin-top: 12px; }
-  .tripCard { margin-top: auto; padding-top: 36px; overflow-wrap: anywhere; }
+  :where(.canvas:not([data-pdf-layout])) .heroCopy { max-width: none; padding-top: 28px; overflow-wrap: anywhere; }
+  :where(.canvas:not([data-pdf-layout])) .prepared { margin-bottom: 19px; }
+  :where(.canvas:not([data-pdf-layout])) .prepared strong { display: block; margin-top: 3px; line-height: 1.25; }
+  :where(.canvas:not([data-pdf-layout])) .heroCopy h1 { font-size: clamp(34px, 8vw, 52px); }
+  :where(.canvas:not([data-pdf-layout])) .introduction { margin-top: 12px; }
+  :where(.canvas:not([data-pdf-layout])) .tripCard { margin-top: auto; padding-top: 36px; overflow-wrap: anywhere; }
 
-  .desktopPricing { display: none; }
-  .mobilePricing { display: block; min-width: 0; }
-  .pricingSection .costCard {
+  :where(.canvas:not([data-pdf-layout])) .desktopPricing { display: none; }
+  :where(.canvas:not([data-pdf-layout])) .mobilePricing { display: block; min-width: 0; }
+  :where(.canvas:not([data-pdf-layout])) .pricingSection .costCard {
     --pricing-columns: minmax(0, 1.35fr) minmax(0, 1fr);
     --pricing-column-gap: 12px;
     --pricing-row-inset: 12px;
   }
-  .mobilePriceRows, .mobilePriceTotal { margin: 0; }
-  .mobilePriceRow {
+  :where(.canvas:not([data-pdf-layout])) .mobilePriceRows, :where(.canvas:not([data-pdf-layout])) .mobilePriceTotal { margin: 0; }
+  :where(.canvas:not([data-pdf-layout])) .mobilePriceRow {
     display: grid;
     grid-template-columns: var(--pricing-columns);
     align-items: baseline;
@@ -1197,21 +1164,21 @@
     line-height: 1.45;
     overflow-wrap: anywhere;
   }
-  .mobilePriceRows .mobilePriceRow { border-bottom: 1px solid #d8d9d0; }
-  .mobilePriceRow dd {
+  :where(.canvas:not([data-pdf-layout])) .mobilePriceRows .mobilePriceRow { border-bottom: 1px solid #d8d9d0; }
+  :where(.canvas:not([data-pdf-layout])) .mobilePriceRow dd {
     margin: 0;
     text-align: right;
     font-variant-numeric: tabular-nums;
   }
-  .mobilePriceSubtotal { background: #e6e7df; }
-  .mobilePriceTotal {
+  :where(.canvas:not([data-pdf-layout])) .mobilePriceSubtotal { background: #e6e7df; }
+  :where(.canvas:not([data-pdf-layout])) .mobilePriceTotal {
     margin-top: 18px;
     padding-block: 6px;
     border-radius: 12px;
     background: #26352e;
     color: #f7f5ef;
   }
-  .mobilePriceTotal .mobilePriceRow + .mobilePriceRow { border-top: 1px solid #66756a; }
+  :where(.canvas:not([data-pdf-layout])) .mobilePriceTotal .mobilePriceRow + .mobilePriceRow { border-top: 1px solid #66756a; }
 }
 
 .numeric {
@@ -1221,43 +1188,13 @@
 
 .priceNumber,
 .costTable td,
-.mobilePriceRow dd,
-.revisionPrices dd {
+.mobilePriceRow dd {
   font-variant-numeric: tabular-nums;
-}@media print {
-}
-
-.revisionSavings { color: #2d6549; }
-
-.revisionPrices {
-  display: grid;
-  gap: 2px;
-  margin: 0;
-}
-
-.revisionPrices > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.revisionPrices dd {
-  margin: 0;
-  text-align: right;
-}
-
-.revisionSection .sectionTitle h2,
-.revisionSection .bulletList li,
-.revisionSection .notes {
-  font-family: inherit;
-  font-size: inherit;
-  font-weight: inherit;
 }
 
 /* Refined pricing typography */
 .pricingSection .costTable td,
-.pricingSection .mobilePriceRow dd,
-.revisionPrices dd {
+.pricingSection .mobilePriceRow dd {
   letter-spacing: 0.025em;
 }
 
@@ -1266,4 +1203,65 @@
 .pricingSection .mobilePriceTotal dt,
 .pricingSection .mobilePriceTotal dd {
   font-size: 1.1em;
+}
+
+
+/* The same A4 layout is measured off screen and printed. */
+.canvas[data-pdf-layout] {
+  box-sizing: border-box;
+  width: 186mm;
+  min-height: 0;
+  padding: 0;
+  background: #f7f5ef;
+  color-scheme: light;
+  print-color-adjust: exact;
+}
+.canvas[data-pdf-layout] .document { background: transparent; }
+.canvas[data-pdf-layout] .dayDetails { padding-block: 18px; }
+.canvas[data-pdf-layout] .dayHeading { margin-bottom: 10px; }
+.canvas[data-pdf-layout] .dayActivities { margin-top: 8px; padding-top: 8px; }
+.canvas[data-pdf-layout] .activityList { gap: 4px; }
+.canvas[data-pdf-layout] .activityList [data-pdf-text-continuation]::before { display: none; }
+.canvas[data-pdf-layout] .overnight { margin-top: 8px; }
+.canvas[data-pdf-layout] .dayCard { overflow-wrap: anywhere; }
+.canvas[data-pdf-layout] .desktopPricing { display: block; }
+.canvas[data-pdf-layout] .mobilePricing { display: none; }
+.canvas[data-pdf-layout] [data-pdf-continued] { padding-top: 0; }
+.canvas[data-pdf-layout] [data-pdf-page] { display: flow-root; }
+.canvas[data-pdf-layout] [data-pdf-page] > .section:first-child { padding-top: 0; }
+
+.pdfContinuation {
+  margin: 0 0 8px;
+  color: #59645b;
+  font-size: 11px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+@media screen {
+  .canvas[data-pdf-layout] {
+    position: fixed;
+    top: 0;
+    right: 100%;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+@page { size: A4 portrait; margin: 12mm 12mm 15mm; background: #f7f5ef; }
+
+@media print {
+  :global(html):has(.canvas[data-pdf-layout]),
+  :global(body):has(.canvas[data-pdf-layout]) {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #f7f5ef !important;
+    color-scheme: light !important;
+  }
+  .canvas[data-pdf-layout] { width: auto; }
+  .canvas:has(~ .canvas[data-pdf-layout]) { display: none !important; }
+  .canvas[data-pdf-layout] [data-pdf-page] + [data-pdf-page] { break-before: page; }
+  .canvas[data-pdf-layout] .dayCard,
+  .canvas[data-pdf-layout] .stayCard,
+  .canvas[data-pdf-layout] .costCard { box-decoration-break: clone; }
 }

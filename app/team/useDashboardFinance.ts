@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { financeReadError } from './financeReadError'
 import type { createSupabaseBrowserClient } from '../../lib/supabase/browser'
 
 type Booking = {
@@ -65,7 +66,7 @@ export function useDashboardFinance(
     async function load() {
       try {
         const { data, error } = await supabase.rpc('get_team_finance_workspace')
-        if (error || !data) throw new Error('Unable to load finances')
+        if (error || !data) throw new Error(financeReadError(error))
         if (active) {
           setFinance(data as Finance)
           setFinanceError('')
@@ -74,7 +75,7 @@ export function useDashboardFinance(
         if (active) {
           setFinance(null)
           setFinanceError(
-            error instanceof Error ? error.message : 'Unable to load finances'
+            error instanceof Error ? error.message : financeReadError()
           )
         }
       }

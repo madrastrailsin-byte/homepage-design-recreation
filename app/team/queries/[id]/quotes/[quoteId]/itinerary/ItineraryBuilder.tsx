@@ -1,6 +1,7 @@
 'use client'
 
-import Link from 'next/link'
+import { useWorkspaceParameter } from '@/app/team/useWorkspaceParameter'
+import ReturnToDashboard from '@/app/team/ReturnToDashboard'
 import QueryWorkspaceHeader from '../../QueryWorkspaceHeader'
 import styles from '../../QueryWorkspace.module.css'
 import { useParams, useRouter } from 'next/navigation'
@@ -553,7 +554,6 @@ function Preview({ draft, query, quote, pricingCurrent }: {
           <section><h2 className="font-serif text-2xl">Exclusions</h2><ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-7">{lines(draft.exclusions).map((v, i) => <li key={i}>{v}</li>)}</ul></section>
         </div>
         {draft.importantNotes && <section><h2 className="font-serif text-2xl">Important Information</h2><p className="mt-3 whitespace-pre-line text-sm leading-7">{draft.importantNotes}</p></section>}
-        {draft.changesMade && <section className="border-t border-[#e6dfd1] pt-7"><h2 className="font-serif text-2xl">Changes Made</h2><p className="mt-3 whitespace-pre-line text-sm leading-7">{draft.changesMade}</p></section>}
         <footer className="border-t border-[#e6dfd1] pt-7 text-sm text-[#718080]">
           {draft.validityDate ? <p className={expired ? 'text-[#9b5550]' : ''}>{expired ? 'Quotation expired' : 'Prices valid until'} {dateLabel(draft.validityDate)}{expired ? ' · Contact your travel representative for updated pricing.' : ''}</p> : <p>Quotation validity date not set.</p>}
           <p className="mt-3">Prepared with care by MadrasTrails.</p>
@@ -573,13 +573,15 @@ export default function ItineraryBuilder() {
   const [query, setQuery] = useState<Query | null>(null)
   const [quote, setQuote] = useState<Quote | null>(null)
   const [draft, setDraft] = useState<Draft>({ ...EMPTY })
-  const [preview, setPreview] = useState(false)
+  const [previewParam, setPreviewParam] = useWorkspaceParameter('view')
+  const preview = previewParam === 'preview'
+  const setPreview = (show: boolean) => setPreviewParam(show ? 'preview' : null)
   const [manualSave, setManualSave] = useState('idle')
 
   const [coverUploading, setCoverUploading] = useState(false)
   const [coverMessage, setCoverMessage] = useState('')
 
-  const [selectedDayId, setSelectedDayId] = useState<string | null>(null)
+  const [selectedDayId, setSelectedDayId] = useWorkspaceParameter('day')
   const [editingSection, setEditingSection] = useState<EditingSection>('days')
   const dayListRef = useRef<HTMLDivElement | null>(null)
   const [importText, setImportText] = useState('')
@@ -773,10 +775,6 @@ export default function ItineraryBuilder() {
     }
   }, [id, quoteId, query, quote])
 
-  async function goBack() {
-    if (await saveNow()) router.push(`/team/queries/${encodeURIComponent(id)}/quotes/${encodeURIComponent(quoteId)}/pricing`)
-  }
-
   async function copyImportPrompt() {
     try {
       await navigator.clipboard.writeText(IMPORT_PROMPT)
@@ -909,7 +907,7 @@ export default function ItineraryBuilder() {
   }
 
   if (!loaded) return <main className="p-10">Loading itinerary…</main>
-  if (!query || !quote) return <main className="p-10 text-[#9b5550]">{saveStatus} <Link href="/team" className="underline">Dashboard</Link></main>
+  if (!query || !quote) return <main className="p-10 text-[#9b5550]">{saveStatus} <ReturnToDashboard /></main>
 
   const pricingCurrent = Boolean(draft.prices &&
     draft.prices.fingerprint === pricingFingerprint(quote.options || [], quote.travellers))
@@ -921,7 +919,7 @@ export default function ItineraryBuilder() {
     <main className={`${styles.editor} ${styles.itineraryWorkbench}`}>
       <div className="mx-auto max-w-6xl">
         <div className={styles.itineraryBack}>
-          <button type="button" onClick={() => { void goBack() }}>← Back to Pricing</button>
+          <ReturnToDashboard beforeLeave={saveNow} />
           <span role="status">{saveStatus}</span>
         </div>
         <QueryWorkspaceHeader activeTab="itinerary" title="Itinerary & Preview"
@@ -1083,7 +1081,7 @@ export default function ItineraryBuilder() {
               <label>Inclusions · one per line<textarea rows={4} value={draft.inclusions} onChange={event => change({ inclusions: event.target.value })} /></label>
               <label>Exclusions · one per line<textarea rows={4} value={draft.exclusions} onChange={event => change({ exclusions: event.target.value })} /></label>
               <label>Important information<textarea rows={3} value={draft.importantNotes} onChange={event => change({ importantNotes: event.target.value })} /></label>
-              <label>Changes made · visible to customer<textarea rows={3} value={draft.changesMade} onChange={event => change({ changesMade: event.target.value })} /></label>
+              <label>Revision notes<textarea rows={3} value={draft.changesMade} onChange={event => change({ changesMade: event.target.value })} /></label>
             </div>
           </section>}
           {editingSection === 'import' && <section className={styles.itineraryContent}>

@@ -1,11 +1,11 @@
 'use client'
 
+import ReturnToDashboard from '@/app/team/ReturnToDashboard'
 import { HotelCard, type Hotel } from './HotelCard'
 import layout from './PackageOptionsLayout.module.css'
 import { SupplierPaymentService } from './SupplierPaymentSplits'
 import paymentStyles from './SupplierPaymentSplits.module.css'
 
-import Link from 'next/link'
 import QueryWorkspaceHeader from '../QueryWorkspaceHeader'
 import type { QuotationSummary } from '../QuotesWorkspace'
 import styles from '../QueryWorkspace.module.css'
@@ -571,7 +571,7 @@ export default function PackageOptionsEditor({ queryId, quotationId, queryContex
   if (!quote) {
     return (
       <main className="p-10">
-        Quotation not found. <Link href="/team">Back to Dashboard</Link>
+        Quotation not found. <ReturnToDashboard />
       </main>
     )
   }
@@ -675,16 +675,7 @@ export default function PackageOptionsEditor({ queryId, quotationId, queryContex
   return (
     <main className={`${styles.editor} ${styles.sheetEditor}`}>
       <div className="mx-auto max-w-6xl">
-        <Link
-          href="/team"
-            onClick={async event => {
-              event.preventDefault()
-              if (await flush()) router.push('/team')
-            }}
-          className="text-sm text-[#777771]"
-        >
-          ← Dashboard
-        </Link>
+        <ReturnToDashboard beforeLeave={flush} />
 
         <QueryWorkspaceHeader activeTab="quotation" title="Package Options"
           context={queryContext || quote.vendorName}

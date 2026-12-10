@@ -1,11 +1,11 @@
 'use client'
 
-import Link from 'next/link'
+import ReturnToDashboard from '@/app/team/ReturnToDashboard'
 import { useEffect, useState } from 'react'
 import ItineraryDocument from '@/app/itinerary/[slug]/ItineraryDocument'
 import type { PublicPriceSnapshot } from '@/lib/team/itineraryPricing'
 
-export default function PricingReviewItinerary({ pricingHref }: { pricingHref: string }) {
+export default function PricingReviewItinerary() {
   const [baseOnly, setBaseOnly] = useState(true)
   const [prices, setPrices] = useState<(PublicPriceSnapshot & { reviewWarnings?: string[] }) | null>(null)
   useEffect(() => {
@@ -17,13 +17,13 @@ export default function PricingReviewItinerary({ pricingHref }: { pricingHref: s
 
   return <>
     <div className="flex flex-wrap items-center gap-4 bg-[#eeece5] px-6 py-3 text-sm text-[#153e40] print:hidden">
-      <Link href={pricingHref} className="underline">← Back to Pricing</Link>
+      <ReturnToDashboard className="underline" />
       <span>Local itinerary preview · Sample only</span>
       {prices && <label className="flex items-center gap-2">
         <input type="checkbox" checked={baseOnly} onChange={event => setBaseOnly(event.target.checked)} />
         Show base price only
       </label>}
-      {prices && <button type="button" className="underline" onClick={() => window.print()}>Print / Save PDF</button>}
+      {prices && <button type="button" className="underline disabled:opacity-60" data-itinerary-print-button>Print / Save PDF</button>}
     </div>
     {!!prices?.reviewWarnings?.length && <p className="bg-[#eeece5] px-6 pb-3 text-sm text-[#153e40] print:hidden">Collection review pending. The full-price view uses quote taxes only.</p>}
     {prices ? <ItineraryDocument basePricePreview={baseOnly} p={{

@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import ReturnToDashboard from '@/app/team/ReturnToDashboard'
 import { notFound, redirect } from 'next/navigation'
 import { createSupabaseSessionClient } from '@/lib/supabase/session'
 import { buildPublicPayload } from '@/lib/team/publicItinerary'
@@ -37,8 +37,6 @@ export default async function PrivatePrintPage({
 
   if (!query || !quote) notFound()
 
-  const back = `/team/queries/${id}/quotes/${quoteId}/itinerary`
-
   try {
     const [{ data: agent }, { data: publication }] = await Promise.all([
       supabase.from('team_members').select('display_name,phone_number')
@@ -69,7 +67,7 @@ export default async function PrivatePrintPage({
     return (
       <>
         <div className="flex items-center justify-between bg-[#eeece5] px-6 py-3 text-sm text-[#153e40] print:hidden">
-          <Link href={back} className="rounded-full border border-[#d8d5cd] px-5 py-2 text-sm">← Back to editor</Link>
+          <ReturnToDashboard className="rounded-full border border-[#d8d5cd] px-5 py-2 text-sm" />
 
           <PrintButton />
         </div>
@@ -86,7 +84,7 @@ export default async function PrivatePrintPage({
   } catch (error) {
     return (
       <main className="min-h-screen bg-[#f5f3ec] p-10 text-[#e8e6df]">
-        <Link href={back} className="rounded-full border border-[#d8d5cd] px-5 py-2 text-sm">← Back to editor</Link>
+        <ReturnToDashboard className="rounded-full border border-[#d8d5cd] px-5 py-2 text-sm" />
         <h1 className="mt-8 text-2xl">Complete itinerary details</h1>
         <p className="mt-4">{error instanceof Error ? error.message : 'Preview unavailable.'}</p>
       </main>

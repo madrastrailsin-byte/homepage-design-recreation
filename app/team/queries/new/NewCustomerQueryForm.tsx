@@ -1,8 +1,8 @@
 'use client'
 
+import ReturnToDashboard from '@/app/team/ReturnToDashboard'
 import { useRef, useState, type FormEvent } from 'react'
 import { createSupabaseBrowserClient } from '../../../../lib/supabase/browser'
-import Link from 'next/link'
 import QueryWorkspaceHeader, { type WorkspaceTab } from '../[id]/quotes/QueryWorkspaceHeader'
 import { useRouter } from 'next/navigation'
 
@@ -179,9 +179,7 @@ export default function NewCustomerQueryPreview({
   return (
     <main className="crm-query-form min-h-screen bg-[#f5f3ec] px-6 py-5 text-[#292929]">
       <div className="mx-auto max-w-7xl">
-        <Link href="/team" className="text-sm text-[#777771]">
-          ← Back to Dashboard
-        </Link>
+        <ReturnToDashboard />
 
         <div className="mt-3">
           <p className="text-xs uppercase tracking-[0.25em] text-[#777771]">

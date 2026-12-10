@@ -1,5 +1,7 @@
 'use client'
 
+import { useWorkspaceParameter } from '@/app/team/useWorkspaceParameter'
+import ReturnToDashboard from '@/app/team/ReturnToDashboard'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
@@ -20,7 +22,7 @@ export default function PricingCalculator({ reviewQuote }: { reviewQuote?: Prici
   const { id, quoteId } = useParams<{ id: string; quoteId: string }>()
   const router = useRouter()
   const { quote, loaded, message, setMessage, saveQuote, flush } = useTeamQuote<PricingQuote>(id, quoteId, reviewQuote)
-  const [activeOptionId, setActiveOptionId] = useState<string>()
+  const [activeOptionId, setActiveOptionId] = useWorkspaceParameter('option')
   const [fx, setFx] = useState<FxState>({ rates: null, updatedAt: null, status: 'loading' })
 
   useEffect(() => {
@@ -151,7 +153,7 @@ export default function PricingCalculator({ reviewQuote }: { reviewQuote?: Prici
 
   const editorHref = `/team/queries/${encodeURIComponent(id)}/quotes/${encodeURIComponent(quoteId)}`
   if (!loaded) return <main className="p-10">Loading pricing…</main>
-  if (!quote) return <main className="p-10">Quotation not found. <Link href="/team">Back to Dashboard</Link></main>
+  if (!quote) return <main className="p-10">Quotation not found. <ReturnToDashboard /></main>
 
   const options = quote.options || []
   const travellers = quote.travellers
@@ -161,10 +163,7 @@ export default function PricingCalculator({ reviewQuote }: { reviewQuote?: Prici
     <main className={`${styles.editor} ${styles.visiblePricing}`}>
       <div className="mx-auto max-w-6xl">
         {reviewQuote && <p className={styles.pricingNote}>Local review · Sample quotation · Changes stay in this browser.</p>}
-        <Link href={editorHref} onClick={async event => {
-          event.preventDefault()
-          if (await flush()) router.push(editorHref)
-        }} className="text-sm text-[#777771]">← Back to Package Options</Link>
+        <ReturnToDashboard beforeLeave={flush} />
         <QueryWorkspaceHeader activeTab="pricing" title="Pricing Calculator"
           context={quote.vendorName}
           quotationId={quoteId}

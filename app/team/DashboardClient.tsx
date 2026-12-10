@@ -1,5 +1,7 @@
 'use client'
 
+import { useWorkspaceParameter } from '@/app/team/useWorkspaceParameter'
+import ReturnToDashboard from '@/app/team/ReturnToDashboard'
 import { LayoutDashboard, Wallet, ArrowDownLeft, ArrowUpRight, Calculator } from 'lucide-react'
 
 import Link from 'next/link'
@@ -96,18 +98,27 @@ export default function DashboardClient({
     return () => clearTimeout(timer)
   }, [message])
 
-  const [activeSection, setActiveSection] = useState('Dashboard')
+  const [sectionParam, setSectionParam] = useWorkspaceParameter('section')
 
   const sections = [
-    { label: 'Dashboard', Icon: LayoutDashboard },
-    { label: 'Customer Queries', Icon: ClipboardList },
+    { key: null, label: 'Dashboard', Icon: LayoutDashboard },
+    { key: 'customer-queries', label: 'Customer Queries', Icon: ClipboardList },
     ...(isAdmin ? [
-      { label: 'Client Accounts', Icon: Wallet },
-      { label: 'Collections', Icon: ArrowDownLeft },
-      { label: 'Payments', Icon: ArrowUpRight },
-      { label: 'Tax Ledger', Icon: Calculator }
+      { key: 'client-accounts', label: 'Client Accounts', Icon: Wallet },
+      { key: 'collections', label: 'Collections', Icon: ArrowDownLeft },
+      { key: 'payments', label: 'Payments', Icon: ArrowUpRight },
+      { key: 'tax-ledger', label: 'Tax Ledger', Icon: Calculator }
     ] : [])
   ]
+
+  const activeSection = isAdmin && sectionParam === 'profit-sharing'
+    ? 'Profit Sharing'
+    : sections.find(section => section.key === sectionParam)?.label ?? 'Dashboard'
+  function setActiveSection(label: string) {
+    setSectionParam(isAdmin && label === 'Profit Sharing'
+      ? 'profit-sharing'
+      : sections.find(section => section.label === label)?.key ?? null)
+  }
 
   const [salesMonth, setSalesMonth] = useState('')
   const { finance, financeError } = useDashboardFinance(
@@ -350,6 +361,7 @@ export default function DashboardClient({
           </header>
 
           <div className={`${styles.content} ${activeSection === "Dashboard" ? styles.dashboardHome : ""}`}>
+  {activeSection !== 'Dashboard' && <ReturnToDashboard />}
   {isAdmin && !['Dashboard', 'Customer Queries'].includes(activeSection) && (
     <FinanceWorkspace key={activeSection} section={activeSection} />
   )}

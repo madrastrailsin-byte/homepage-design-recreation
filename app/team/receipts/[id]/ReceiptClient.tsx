@@ -1,5 +1,6 @@
 'use client'
 
+import ReturnToDashboard from '@/app/team/ReturnToDashboard'
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import { createSupabaseBrowserClient } from '../../../../lib/supabase/browser'
@@ -122,7 +123,7 @@ export default function ReceiptClient() {
   return (
     <main className={styles.page}>
       <div className={styles.toolbar}>
-        <button onClick={() => window.close()}>Close</button>
+        <ReturnToDashboard />
         <button onClick={() => {
           document.title = `MadrasTrails_${receipt.receipt_number}_Payment_Receipt`
           window.print()

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { createSupabaseBrowserClient } from '../../lib/supabase/browser'
+import { financeReadError } from './financeReadError'
 import { inr } from './useDashboardFinance'
 import FinanceEntry from './FinanceEntry'
 import ProfitDistributions, { type Allocation, type FinancialEntry } from './ProfitDistributions'
@@ -53,6 +54,7 @@ export default function FinanceWorkspace({ section }: { section: string }) {
     entries: FinancialEntry[]
   } | null>(null)
 
+  const [registerOnly, setRegisterOnly] = useState(false)
   const [auditDocs, setAuditDocs] = useState<Row[]>([])
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
@@ -90,38 +92,59 @@ export default function FinanceWorkspace({ section }: { section: string }) {
       }
       const result = await db.rpc('get_team_finance_workspace')
       if (!active) return
-      if (['Collections', 'Payments'].includes(section) && result.error &&
-          result.error.code === 'PGRST202') {
-        const fallback = await db.from('team_collections').select('*')
-        const queryResult = await db.from('team_queries')
-          .select('id,reference,customer_name,status,is_test')
-          .eq('is_test', false)
-        if (!active) return
-        if (fallback.error || queryResult.error || !Array.isArray(fallback.data)) {
-          setError('Unable to load existing receipts.')
-          return
+      if ((section === 'Collections' || section === 'Payments') && result.error?.code === 'PGRST202') {
+        const isCollection = section === 'Collections'
+        const table = isCollection ? 'team_collections' : 'team_payments'
+        const queryColumns = 'id,reference,customer_name,status,is_test'
+        const relationship = isCollection
+          ? 'query:team_queries!inner(' + queryColumns + ')'
+          : 'booking:team_booking_finance!inner(query:team_queries!inner(' + queryColumns + '))'
+        const testFlag = isCollection ? 'query.is_test' : 'booking.query.is_test'
+        const records: Row[] = []
+        // Read the existing register under the signed-in administrator's RLS policy.
+        const batchSize = 500
+        for (let offset = 0; active; offset += batchSize) {
+          const response = await db.from(table)
+            .select('*, ' + relationship)
+            .eq(testFlag, false)
+            .order('id')
+            .range(offset, offset + batchSize - 1)
+          if (!active) return
+          if (response.error || !response.data) {
+            setError(financeReadError(response.error))
+            return
+          }
+          records.push(...response.data)
+          if (response.data.length < batchSize) break
         }
-        setError('')
+        const queries = new Map()
+        for (const record of records) {
+          const query = isCollection ? record.query : record.booking?.query
+          if (query) queries.set(query.id, query)
+        }
+        const visibleRecords = records.filter(record => queries.has(record.query_id))
+        setRegisterOnly(true)
         setData({
-          collections: fallback.data,
+          collections: isCollection ? visibleRecords : [],
           bookings: [],
-          payments: [],
-          queries: queryResult.data ?? [],
+          payments: isCollection ? [] : visibleRecords,
+          queries: Array.from(queries.values()),
           allocations: [],
           entries: [],
         })
         return
       }
       if (result.error || !result.data) {
-        setError('Unable to load financial records.')
+        setError(financeReadError(result.error))
         return
       }
+      setRegisterOnly(false)
       setData(result.data)
 
     }
 
     void load().catch(() => {
-      if (active) setError('Unable to load financial records.')
+      if (active) setError(financeReadError())
     })
 
     return () => { active = false }
@@ -138,7 +161,7 @@ export default function FinanceWorkspace({ section }: { section: string }) {
   const bookings = data.bookings.filter(b => queryMap.has(b.query_id))
   const ids = new Set(bookings.map(b => b.query_id))
   const collections = section === 'Collections' ? data.collections : data.collections.filter(c => ids.has(c.query_id))
-  const payments = data.payments.filter(p => ids.has(p.query_id))
+  const payments = data.payments.filter(p => registerOnly ? queryMap.has(p.query_id) : ids.has(p.query_id))
 
   const ref = (id: string) => queryMap.get(id)?.reference ?? '—'
   const client = (id: string) => queryMap.get(id)?.customer_name ?? '—'
@@ -333,6 +356,7 @@ export default function FinanceWorkspace({ section }: { section: string }) {
 
   return (
     <section className={styles.financeWorkspace}>
+      {registerOnly && <p role="status">Showing saved transactions in read-only mode. Reconciliation and new entries require the finance workspace.</p>}
       <div className={styles.financeToolbar}>
         <span>{visible.length} records</span>
         {['Collections', 'Payments'].includes(section) && data.bookings.length > 0 && (

@@ -10,7 +10,7 @@ export default async function ItineraryPage({ params }: {
   const { id, quoteId } = await params
   if (process.env.NODE_ENV === 'development' && process.env.CRM_PRICING_REVIEW === '1' &&
     id === pricingReviewQuote.queryId && quoteId === pricingReviewQuote.id) {
-    return <PricingReviewItinerary pricingHref={`/team/queries/${id}/quotes/${quoteId}/pricing`} />
+    return <PricingReviewItinerary />
   }
   const supabase = await createSupabaseSessionClient()
   const { data: { user }, error } = await supabase.auth.getUser()

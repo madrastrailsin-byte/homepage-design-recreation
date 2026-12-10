@@ -4,7 +4,7 @@ import {
   CalendarX as BookingCancellation,
 } from 'lucide-react'
 
-import PdfFilename from './PdfFilename'
+import ItineraryPrintLayout from './ItineraryPrintLayout'
 import { formatInr } from '../../../lib/team/itineraryPricing'
 import { itineraryDate, type PublicItineraryPayload } from '../../../lib/team/publicItinerary'
 import styles from './itinerary-print.module.css'
@@ -12,9 +12,6 @@ import styles from './itinerary-print.module.css'
 const intermediateInr = new Intl.NumberFormat('en-IN', {
   style: 'currency', currency: 'INR',
   minimumFractionDigits: 2, maximumFractionDigits: 2,
-})
-const savingsPercent = new Intl.NumberFormat('en-IN', {
-  style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2,
 })
 
 function dateLabel(value: string): string {
@@ -105,8 +102,8 @@ export default function ItineraryDocument({ p, basePricePreview = false }: { p: 
   const demo = isDemo(p)
 
   return (
-    <main className={styles.canvas}>
-      <PdfFilename name={[
+    <main className={styles.canvas} data-itinerary-source>
+      <ItineraryPrintLayout name={[
         'MadrasTrails',
         p.destination,
         nights !== null ? `${nights}N${days}D` : 'Duration-TBC',
@@ -183,7 +180,7 @@ export default function ItineraryDocument({ p, basePricePreview = false }: { p: 
 {day.title.trim() && !/^day\s*0*\d+$/i.test(day.title.trim()) &&
   <h3 className="font-serif">{day.title}</h3>}
                     {day.description && <p className={styles.dayDescription}>{day.description}</p>}
-                    {!!day.meals?.length && <p className={styles.dayDescription}>Meals included: {day.meals.join(', ')}</p>}
+                    {!!day.meals?.length && <p className={styles.dayDescription} data-pdf-day-meals>Meals included: {day.meals.join(', ')}</p>}
                     {activities.length > 0 && <div className={styles.dayActivities}>
                       <p className={styles.detailLabel}>Experiences &amp; arrangements</p>
                       {activities.length === 1 ? <p className={styles.activityParagraph}>{activities[0]}</p> :
@@ -380,36 +377,6 @@ export default function ItineraryDocument({ p, basePricePreview = false }: { p: 
               })}
             </div>
           </section>
-
-          {p.revision && (p.revision.prices.length || p.changesMade) ? (
-            <section className={`${styles.section} ${styles.termsSection} ${styles.revisionSection}`}>
-              <div className={styles.sectionTitle}><div><h2>Changes Made</h2></div><span className={styles.sectionRule} /></div>
-              {(p.revision.prices.length > 0) && <ul className={styles.bulletList}>
-                {p.revision.prices.map(({ name, previous, revised }, index) => {
-                  const savings = previous - revised
-                  return (
-                    <li key={index}>
-                      {(p.revision?.prices.length ?? 0) > 1 && name && <span>{name}</span>}
-                      <dl className={styles.revisionPrices}>
-                        <div><dt>Previously quoted package cost</dt><dd><del>{formatInr(previous)}</del></dd></div>
-                        <div><dt>Revised package cost</dt><dd>{formatInr(revised)}</dd></div>
-                        {savings > 0 ? (
-                          <div className={styles.revisionSavings}>
-                            <dt>Total savings</dt>
-                            <dd>{formatInr(savings)}</dd>
-                          </div>
-                        ) : savings < 0 && (
-                          <div><dt>Price increase</dt><dd>{formatInr(-savings)}</dd></div>
-                        )}
-                      </dl>
-                    </li>
-                  )
-                })}
-
-              </ul>}
-              {p.changesMade && <p className={styles.notes}>{p.changesMade}</p>}
-            </section>
-          ) : null}
 
           <section className={`${styles.section} ${styles.termsSection}`}>
             <div className={styles.sectionTitle}><div><p className={styles.sectionKicker}>WHAT'S INCLUDED</p><h2 className="font-serif">Inclusions</h2></div><span className={styles.sectionRule} /></div>

@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import ReturnToDashboard from '@/app/team/ReturnToDashboard'
 import { useParams, useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { createSupabaseBrowserClient } from '../../../../../lib/supabase/browser'
@@ -104,7 +104,7 @@ export default function QuotesWorkspace() {
   return (
     <main className={`${styles.editor} ${styles.sheetEditor}`}>
       <div className="mx-auto max-w-6xl">
-        <Link href="/team" className={styles.back}>← Dashboard</Link>
+        <ReturnToDashboard className={styles.back} />
         <QueryWorkspaceHeader activeTab="quotation" title="Package Options" context={context || 'Customer query'} />
         {!loaded ? <p role="status">Loading package options…</p> : !context || quoteId ?
           <p role="alert">{message || 'Quotation not found.'}</p> : <><section className={styles.panel}>
