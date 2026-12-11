@@ -15,6 +15,8 @@ const queryOutfit = Outfit({
 })
 import styles from './DashboardGlass.module.css'
 import FinanceWorkspace from './FinanceWorkspace'
+import { provisionalAllocations, summarizeAgreedFinance } from './agreedFinance'
+import { useAgreedFinance } from './useAgreedFinance'
 import { useDashboardFinance, inr } from './useDashboardFinance'
 import { ClipboardList, FileBarChart2, UsersRound, Settings, FileText, Share2, CircleCheck, CircleX, CalendarX, CirclePlus, LogOut, Search } from 'lucide-react'
 import { useRouter } from 'next/navigation'
@@ -125,6 +127,11 @@ export default function DashboardClient({
     supabase, isAdmin && activeSection === 'Dashboard'
   )
 
+  const { agreedBookings, agreedError } = useAgreedFinance(supabase, isAdmin)
+  const agreed = agreedBookings?.length ? summarizeAgreedFinance(agreedBookings) : null
+  const shares = agreed ? provisionalAllocations(agreed.profit) : []
+  const agreedMoney = (paise: number | null | undefined) => paise == null ? 'Pending' : inr(paise / 100)
+
   const businessQueries = queries.filter(q => !q.is_test)
   const collections = finance?.collections ?? []
   const periods = finance?.performance ?? []
@@ -155,6 +162,24 @@ export default function DashboardClient({
   }
 
   function snapshotValue(section: string, label: string): string {
+    if (agreed) {
+      if (section === 'Client Accounts') {
+        return agreedMoney(({ 'Total agreed price': agreed.agreed, 'Collected': agreed.collected, 'Outstanding': agreed.outstanding } as Record<string, number>)[label])
+      }
+      if (section === 'Collections') {
+        return agreedMoney(({ 'Cash': agreed.cash, 'UPI': agreed.upi, 'Bank Transfer': agreed.bank } as Record<string, number>)[label])
+      }
+      if (section === 'Payments') {
+        return agreedMoney(label === 'Agreed expenses' ? agreed.expenses : agreed.paid)
+      }
+      if (section === 'Tax Ledger') {
+        return agreedMoney(label === 'Provisional tax provision' ? agreed.provision : label === 'GST Collected' ? agreed.gst : agreed.tcs)
+      }
+      if (section === 'Profit Sharing') {
+        const recipient = label.split(' · ')[0]
+        return agreedMoney(shares.find(share => share.recipient === recipient)?.amount)
+      }
+    }
     if (!ready) return '—'
 
     const summary = finance?.summary
@@ -363,7 +388,7 @@ export default function DashboardClient({
           <div className={`${styles.content} ${activeSection === "Dashboard" ? styles.dashboardHome : ""}`}>
   {activeSection !== 'Dashboard' && <ReturnToDashboard />}
   {isAdmin && !['Dashboard', 'Customer Queries'].includes(activeSection) && (
-    <FinanceWorkspace key={activeSection} section={activeSection} />
+    <FinanceWorkspace key={activeSection} section={activeSection} agreedBookings={agreedBookings} />
   )}
 
             {activeSection === 'Dashboard' && (
@@ -371,14 +396,20 @@ export default function DashboardClient({
 {isAdmin && activeSection === 'Dashboard' && (<section className={styles.business}>
   <div className={styles.performance}>
     <h2>Business Performance</h2>
-    {financeError && <p role="alert">{financeError}</p>}
+    {agreed ? <p>Agreed booking summary</p> : agreedError && <p role="status">Agreed booking summary unavailable.</p>}
+    {!agreed && financeError && <p role="alert">{financeError}</p>}
     <div className={styles.financialMetrics}>
-      {[
+      {(agreed && !salesMonth ? [
+        ['Bookings in summary', String(agreedBookings?.length)],
+        ['Total agreed price', agreedMoney(agreed.agreed)],
+        ['Agreed expenses', agreedMoney(agreed.expenses)],
+        ['Provisional profit', agreedMoney(agreed.profit)],
+      ] : [
         ['Total Bookings', ready ? String(performance?.bookings ?? 0) : '—'],
         ['Total Sales Value', !ready ? '—' : performance?.sales == null ? 'Pending' : inr(performance.sales)],
         ['Average Profit Margin', averageMargin],
         ['Actual Profit', !ready ? '—' : performance?.actual_profit == null ? 'Pending' : inr(performance.actual_profit)]
-      ].map(([label, value]) => (
+      ]).map(([label, value]) => (
         <div key={label} className={styles.financialCard}>
           <span>{label}</span>
           <strong>{value}</strong>
@@ -436,11 +467,11 @@ export default function DashboardClient({
 {isAdmin && activeSection === 'Dashboard' && (
   <section className={styles.snapshots}>
     {[
-      ['Client Accounts', ['Total Payable', 'Collected', 'Outstanding']],
+      ['Client Accounts', [agreed ? 'Total agreed price' : 'Total Payable', 'Collected', 'Outstanding']],
       ['Collections', ['Cash', 'UPI', 'Bank Transfer']],
-      ['Payments', ['Total Vendor Payable', 'Total Paid', 'Vendor Balance']],
-      ['Tax Ledger', ['GST Collected', 'TCS Collected', 'Tax Liability']],
-      ['Profit Sharing', ['Company · 40%', 'Gideon · 20%', 'Sree · 20%', 'Subi · 20%']]
+      ['Payments', agreed ? ['Agreed expenses', 'Recorded supplier payments'] : ['Total Vendor Payable', 'Total Paid', 'Vendor Balance']],
+      ['Tax Ledger', ['GST Collected', 'TCS Collected', agreed ? 'Provisional tax provision' : 'Tax Liability']],
+      ['Profit Sharing', [agreed ? 'Company Corpus · 40%' : 'Company · 40%', 'Gideon · 20%', 'Sree · 20%', 'Subi · 20%']]
     ].map(([title, labels]) => (
       <button
         key={title as string}
@@ -449,7 +480,7 @@ export default function DashboardClient({
         onClick={() => setActiveSection(title as string)}
       >
         <div className={styles.snapshotHeading}>
-          <h2>{title}</h2>
+          <h2>{title}{agreed && title === 'Profit Sharing' ? ' · Provisional' : ''}</h2>
           <ArrowUpRight size={15} strokeWidth={1.5} />
         </div>
         {(labels as string[]).map(label => (

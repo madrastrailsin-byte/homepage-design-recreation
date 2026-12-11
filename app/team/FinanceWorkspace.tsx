@@ -5,6 +5,8 @@ import { createSupabaseBrowserClient } from '../../lib/supabase/browser'
 import { financeReadError } from './financeReadError'
 import { inr } from './useDashboardFinance'
 import FinanceEntry from './FinanceEntry'
+import AgreedFinanceSummary from './AgreedFinanceSummary'
+import type { AgreedBooking } from './agreedFinance'
 import ProfitDistributions, { type Allocation, type FinancialEntry } from './ProfitDistributions'
 import styles from './DashboardGlass.module.css'
 
@@ -44,7 +46,7 @@ function PeriodDropdown({ label, value, options, onChange }: {
   </details>
 }
 
-export default function FinanceWorkspace({ section }: { section: string }) {
+export default function FinanceWorkspace({ section, agreedBookings }: { section: string; agreedBookings: AgreedBooking[] | null }) {
   const [data, setData] = useState<{
     bookings: Row[]
     collections: Row[]
@@ -154,8 +156,13 @@ export default function FinanceWorkspace({ section }: { section: string }) {
     setPage(1)
   }, [search, fromMonth, fromYear, toMonth, toYear, section])
 
-  if (error) return <p role="alert">{error}</p>
-  if (!data) return <p>Loading financial records…</p>
+  const agreedSummary = agreedBookings?.length
+    ? <AgreedFinanceSummary section={section} bookings={agreedBookings} /> : null
+
+  if (error) return <>{agreedSummary}
+    {(!agreedSummary || section === 'Collections' || section === 'Payments') && <p role="alert">{error}</p>}
+  </>
+  if (!data) return <>{agreedSummary}<p>Loading financial records…</p></>
 
   const queryMap = new Map(data.queries.map(q => [q.id,q]))
   const bookings = data.bookings.filter(b => queryMap.has(b.query_id))
@@ -355,6 +362,8 @@ export default function FinanceWorkspace({ section }: { section: string }) {
   const pageRows = visible.slice((currentPage - 1) * 12, currentPage * 12)
 
   return (
+    <div>
+    {agreedSummary}
     <section className={styles.financeWorkspace}>
       {registerOnly && <p role="status">Showing saved transactions in read-only mode. Reconciliation and new entries require the finance workspace.</p>}
       <div className={styles.financeToolbar}>
@@ -490,5 +499,6 @@ export default function FinanceWorkspace({ section }: { section: string }) {
         </details>
       )}
     </section>
+    </div>
   )
 }
