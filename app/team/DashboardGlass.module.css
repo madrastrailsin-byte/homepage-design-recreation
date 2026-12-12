@@ -1310,6 +1310,10 @@
 }
 
 /* Customer Queries */
+.dashboard[data-customer-queries] :is(h1, button, .account p) {
+  font-weight: 400 !important;
+}
+
 .queries {
   font-family: var(--font-catamaran), Arial, sans-serif;
   font-variant-numeric: tabular-nums;
@@ -1317,6 +1321,7 @@
 
 .queries :is(button, input, select) {
   font-family: inherit !important;
+  font-weight: 400;
 }
 
 .queries select[data-query-filter="status"],
@@ -1327,12 +1332,24 @@
   color: #777771;
 }
 
-.queries select[data-query-filter="status"] {
-  width: 124px;
+.queries select[data-query-filter="status"],
+.queries .customerQueryTable select.querySelect {
+  box-sizing: border-box;
   min-width: 0;
-  appearance: none;
+  min-height: 0;
+  padding: 0 22px;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  font-weight: 400;
+  line-height: normal;
   text-align: center;
-  padding: 0;
+  text-align-last: center;
+  background-position: right 8px center;
+  background-size: 11px 11px;
+}
+
+.queries select[data-query-filter="status"] {
+  width: 132px;
 }
 
 .customerQueryTable {
@@ -1346,6 +1363,7 @@
 .customerQueryTable th {
   padding: 8px;
   font-size: 12px;
+  font-weight: 400;
   text-transform: uppercase;
   letter-spacing: .045em;
 }
@@ -1354,26 +1372,33 @@
   height: 40px;
   padding: 4px 8px;
   font-size: 14px;
+  font-weight: 400;
   line-height: 1.35;
   vertical-align: middle;
   overflow-wrap: anywhere;
 }
 
-.customerQueryTable select {
+.queries .customerQueryTable select.querySelect {
+  display: block;
+  width: 100%;
+  max-width: 140px;
+  height: 30px;
+  margin-inline: auto;
   font-size: inherit;
-  min-height: 29px;
-  appearance: none;
-  text-align: center;
-  text-align-last: center;
+}
+
+.querySelect:disabled {
+  opacity: .5;
 }
 
 .customerQueryTable .queryActionColumn {
-  width: 58px;
+  width: 44px;
 }
 
 .customerQueryTable .queryArrow {
-  width: 32px;
-  height: 32px;
+  width: 24px;
+  height: 24px;
+  vertical-align: middle;
 }
 
 .queryArrow:focus-visible {

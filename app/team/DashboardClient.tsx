@@ -298,7 +298,7 @@ export default function DashboardClient({
   const pageNumbers = Array.from({ length: Math.min(5, totalPages) }, (_, i) => pageStart + i)
 
   return (
-    <main className={`${styles.dashboard} ${queryOutfit.variable}`}>
+    <main className={`${styles.dashboard} ${queryOutfit.variable}`} data-customer-queries={activeSection === 'Customer Queries' || undefined}>
       <div className={`relative flex min-h-[100dvh] ${styles.layout}`}>
           <div className={styles.sidebarTitle}>
 
@@ -529,13 +529,13 @@ export default function DashboardClient({
                   <table className={styles.customerQueryTable}>
                     <thead className=" ">
                       <tr>
-                        <th className="px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.045em]">Reference</th>
-                        <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.045em]">Customer</th>
-                        <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.045em]">Destination</th>
-                        <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.045em]">Travel Date</th>
-                        {isAdmin && <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.045em]">Assigned To</th>}
-                        <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.045em]">Status</th>
-                        <th className={styles.queryActionColumn}>Action</th>
+                        <th scope="col">Reference</th>
+                        <th scope="col">Customer</th>
+                        <th scope="col">Destination</th>
+                        <th scope="col">Travel Date</th>
+                        {isAdmin && <th scope="col">Assigned To</th>}
+                        <th scope="col">Status</th>
+                        <th scope="col" aria-label="Open enquiry" className={styles.queryActionColumn} />
                       </tr>
                     </thead>
                     <tbody className="divide-y ">
@@ -544,25 +544,25 @@ export default function DashboardClient({
                         const historical = isProtectedBooking(query.id)
                         return (
                           <tr key={query.id} className="h-[34px] transition-colors ">
-                            <td className="whitespace-nowrap px-4 py-1 text-[12px] font-semibold">{query.reference}</td>
-                            <td className="px-3 py-1 font-medium">{query.customer_name}</td>
-                            <td className="px-3 py-1">{query.destination}</td>
-                            <td className="whitespace-nowrap px-3 py-1 text-[12px]">{dateLabel(query.travel_date)}</td>
+                            <td className="whitespace-nowrap">{query.reference}</td>
+                            <td>{query.customer_name}</td>
+                            <td>{query.destination}</td>
+                            <td className="whitespace-nowrap">{dateLabel(query.travel_date)}</td>
                             {isAdmin && (
-                              <td className="px-3 py-1">
+                              <td>
                                 <select
                                   aria-label={`Assigned owner for ${query.reference}`}
                                   value={query.owner_id}
                                   disabled={busyId !== null}
                                   onChange={event => void updateQuery(query.id, { owner_id: event.target.value })}
-                                  className="h-[29px] w-full max-w-[128px] rounded-lg border   px-2 text-[12px] outline-none  disabled:opacity-50"
+                                  className={styles.querySelect}
                                 >
                                   {!ownerNames.has(query.owner_id) && <option value={query.owner_id}>Unknown owner</option>}
                                   {members.map(member => <option key={member.user_id} value={member.user_id}>{member.username}</option>)}
                                 </select>
                               </td>
                             )}
-                            <td className="px-3 py-1">
+                            <td>
                               <select
                                 aria-label={`Status for ${query.reference}`}
                                 data-status={status}
@@ -577,7 +577,7 @@ export default function DashboardClient({
                                     void updateQuery(query.id, { status: nextStatus, trip_completed_on: null })
                                   }
                                 }}
-                                className="h-[29px] w-full max-w-[126px] rounded-full border px-2 font-semibold outline-none disabled:opacity-50"
+                                className={styles.querySelect}
                               >
                                 {query.status === 'Dropped' && <option value="Dropped" disabled>Dropped</option>}{STATUSES.map(status => <option key={status} value={status}
                                   disabled={status === 'Completed' ? query.status !== 'Confirmed' : historical && status !== 'Confirmed'}>
@@ -585,10 +585,10 @@ export default function DashboardClient({
                                 </option>)}
                               </select>
                             </td>
-                            <td className="px-4 py-1">
+                            <td>
                               <Link href={`/team/queries/${query.id}`} className={styles.queryArrow}
                                 aria-label={`Open enquiry ${query.reference}`}>
-                                <ArrowRight size={16} aria-hidden="true" />
+                                <ArrowRight size={12} aria-hidden="true" />
                               </Link>
                             </td>
                           </tr>
