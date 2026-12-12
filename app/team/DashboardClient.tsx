@@ -2,7 +2,7 @@
 
 import { useWorkspaceParameter } from '@/app/team/useWorkspaceParameter'
 import ReturnToDashboard from '@/app/team/ReturnToDashboard'
-import { LayoutDashboard, Wallet, ArrowDownLeft, ArrowUpRight, Calculator } from 'lucide-react'
+import { LayoutDashboard, Wallet, ArrowDownLeft, ArrowRight, ArrowUpRight, Calculator } from 'lucide-react'
 
 import Link from 'next/link'
 import { Outfit } from 'next/font/google'
@@ -58,15 +58,6 @@ function dateLabel(value: string | null) {
   const date = new Date(value.length === 10 ? `${value}T00:00:00` : value)
   if (Number.isNaN(date.getTime())) return value
   return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-}
-
-function activityLabel(value: string) {
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return '—'
-  return date.toLocaleString('en-IN', {
-    day: '2-digit', month: 'short', year: 'numeric',
-    hour: '2-digit', minute: '2-digit', hour12: true,
-  })
 }
 
 const selectClass = 'w-full rounded-lg border   px-3 py-2 text-sm  outline-none  disabled:opacity-50'
@@ -496,7 +487,7 @@ export default function DashboardClient({
   </section>
 )}
 
-{activeSection === 'Customer Queries' && (<section className={styles.queries}>
+{activeSection === 'Customer Queries' && (<section className={styles.queries} aria-label="Customer Queries">
               <div className="flex min-h-[69px] flex-wrap items-center justify-between gap-3 px-5 py-3">
                 <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
 
@@ -535,7 +526,7 @@ export default function DashboardClient({
                 <p className="mx-5 mb-5 rounded-xl border border-dashed  px-4 py-8 text-center text-[13px] ">No matching queries. Create a query or adjust your search.</p>
               ) : (
                 <div className={styles.queryList} role="region" aria-label="Customer queries table" tabIndex={0}>
-                  <table className="mt-customer-query-table w-full min-w-[1070px] border-collapse text-center text-[13px] [&_td]:!py-1 [&_th]:!py-2 [&_td]:align-middle">
+                  <table className={styles.customerQueryTable}>
                     <thead className=" ">
                       <tr>
                         <th className="px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.045em]">Reference</th>
@@ -544,60 +535,65 @@ export default function DashboardClient({
                         <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.045em]">Travel Date</th>
                         {isAdmin && <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.045em]">Assigned To</th>}
                         <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.045em]">Status</th>
-                        <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.045em]">Last Activity</th>
-                        <th className="px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.045em]">Action</th>
+                        <th className={styles.queryActionColumn}>Action</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y ">
-                      {pageQueries.map(query => (
-                        <tr key={query.id} className="h-[34px] transition-colors ">
-                          <td className="whitespace-nowrap px-4 py-1 text-[12px] font-semibold">{query.reference}</td>
-                          <td className="max-w-[170px] truncate px-3 py-1 font-medium">{query.customer_name}</td>
-                          <td className="max-w-[160px] truncate px-3 py-1">{query.destination}</td>
-                          <td className="whitespace-nowrap px-3 py-1 text-[12px]">{dateLabel(query.travel_date)}</td>
-                          {isAdmin && (
+                      {pageQueries.map(query => {
+                        const status = bookingStatus(query)
+                        const historical = isProtectedBooking(query.id)
+                        return (
+                          <tr key={query.id} className="h-[34px] transition-colors ">
+                            <td className="whitespace-nowrap px-4 py-1 text-[12px] font-semibold">{query.reference}</td>
+                            <td className="px-3 py-1 font-medium">{query.customer_name}</td>
+                            <td className="px-3 py-1">{query.destination}</td>
+                            <td className="whitespace-nowrap px-3 py-1 text-[12px]">{dateLabel(query.travel_date)}</td>
+                            {isAdmin && (
+                              <td className="px-3 py-1">
+                                <select
+                                  aria-label={`Assigned owner for ${query.reference}`}
+                                  value={query.owner_id}
+                                  disabled={busyId !== null}
+                                  onChange={event => void updateQuery(query.id, { owner_id: event.target.value })}
+                                  className="h-[29px] w-full max-w-[128px] rounded-lg border   px-2 text-[12px] outline-none  disabled:opacity-50"
+                                >
+                                  {!ownerNames.has(query.owner_id) && <option value={query.owner_id}>Unknown owner</option>}
+                                  {members.map(member => <option key={member.user_id} value={member.user_id}>{member.username}</option>)}
+                                </select>
+                              </td>
+                            )}
                             <td className="px-3 py-1">
                               <select
-                                aria-label={`Assigned owner for ${query.reference}`}
-                                value={query.owner_id}
-                                disabled={busyId !== null}
-                                onChange={event => void updateQuery(query.id, { owner_id: event.target.value })}
-                                className="h-[29px] w-full max-w-[128px] rounded-lg border   px-2 text-[12px] outline-none  disabled:opacity-50"
+                                aria-label={`Status for ${query.reference}`}
+                                data-status={status}
+                                value={status}
+                                disabled={busyId !== null || (historical && status !== 'Confirmed')}
+                                onChange={event => {
+                                  const nextStatus = event.target.value as BookingStatus
+                                  if (nextStatus === 'Completed') {
+                                    const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format(new Date())
+                                    void updateQuery(query.id, { trip_completed_on: today })
+                                  } else if (!historical) {
+                                    void updateQuery(query.id, { status: nextStatus, trip_completed_on: null })
+                                  }
+                                }}
+                                className="h-[29px] w-full max-w-[126px] rounded-full border px-2 font-semibold outline-none disabled:opacity-50"
                               >
-                                {!ownerNames.has(query.owner_id) && <option value={query.owner_id}>Unknown owner</option>}
-                                {members.map(member => <option key={member.user_id} value={member.user_id}>{member.username}</option>)}
+                                {query.status === 'Dropped' && <option value="Dropped" disabled>Dropped</option>}{STATUSES.map(status => <option key={status} value={status}
+                                  disabled={status === 'Completed' ? query.status !== 'Confirmed' : historical && status !== 'Confirmed'}>
+                                  {status === 'Draft' ? 'In Follow-up' : status}
+                                </option>)}
                               </select>
                             </td>
-                          )}
-                          <td className="px-3 py-1">
-                            <select
-                              aria-label={`Status for ${query.reference}`}
-                              data-status={query.status}
-                              value={bookingStatus(query)}
-                              disabled={busyId !== null || isProtectedBooking(query.id)}
-                              onChange={event => {
-                                const status = event.target.value as BookingStatus
-                                if (status === 'Completed') {
-                                  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format(new Date())
-                                  void updateQuery(query.id, { trip_completed_on: today })
-                                } else {
-                                  void updateQuery(query.id, { status, trip_completed_on: null })
-                                }
-                              }}
-                              className={`h-[29px] w-full max-w-[126px] rounded-full border px-2 text-[12px] font-semibold outline-none  disabled:opacity-50 ${query.status === 'Shared' ? '  ' : query.status === 'Confirmed' ? '  ' : query.status === 'Dropped' ? '  ' : query.status === 'Cancelled' ? '  ' : '  '}`}
-                            >
-                              {query.status === 'Dropped' && <option value="Dropped" disabled>Dropped</option>}{STATUSES.map(status => <option key={status} value={status}
-                                disabled={status === 'Completed' && query.status !== 'Confirmed'}>
-                                {status === 'Draft' ? 'In Follow-up' : status}
-                              </option>)}
-                            </select>
-                          </td>
-                          <td className="whitespace-nowrap px-3 py-1 text-[12px] ">{activityLabel(query.updated_at)}</td>
-                          <td className="px-4 py-1">
-                            <Link href={`/team/queries/${query.id}`} className="inline-flex h-[28px] min-w-[62px] items-center justify-center rounded-full border   px-3 text-[12px] font-semibold transition-colors  focus-visible:outline-2 focus-visible:outline-offset-2 ">Open</Link>
-                          </td>
-                        </tr>
-                      ))}
+                            <td className="px-4 py-1">
+                              <Link href={`/team/queries/${query.id}`} className={styles.queryArrow}
+                                aria-label={`Open enquiry ${query.reference}`}>
+                                <ArrowRight size={16} aria-hidden="true" />
+                              </Link>
+                            </td>
+                          </tr>
+                        )
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -606,7 +602,6 @@ export default function DashboardClient({
                 <p className="text-[12px] ">
                   {visible.length === 0 ? 'No matching queries' : `Showing ${(currentPage - 1) * pageSize + 1}–${Math.min(currentPage * pageSize, visible.length)} of ${visible.length} queries`}
                 </p>
-                {totalPages >= 1 ? (
                   <nav aria-label="Query pages" className={styles.financePagination}>
                     <button type="button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)} className="h-8 rounded-full border  px-3 disabled:opacity-40">Prev</button>
                     {pageStart > 1 && <>
@@ -622,9 +617,6 @@ export default function DashboardClient({
                     </>}
                     <button type="button" disabled={currentPage === totalPages} onClick={() => setPage(currentPage + 1)} className="h-8 rounded-full border  px-3 disabled:opacity-40">Next</button>
                   </nav>
-                ) : (
-                  <p className="text-[11px] ">Changes saved to Supabase</p>
-                )}
               </div>
             </section>)}
           </div>
