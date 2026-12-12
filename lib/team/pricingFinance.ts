@@ -18,6 +18,7 @@ export type SupplierTerms = {
   tcs: Tax
   tcsOnGst: boolean
   recoverableGst: string
+  gstCreditVerificationReference?: string
   payments: SupplierPayment[]
 }
 export type CustomerTax = Tax & { exempt: string; basis: string }

@@ -8,7 +8,7 @@ import PackageOptionsEditor from './[quoteId]/PackageOptionsEditor'
 import QueryWorkspaceHeader from './QueryWorkspaceHeader'
 import styles from './QueryWorkspace.module.css'
 
-import type { TripType } from '@/lib/team/bookingWorkflow'
+import { isInFollowUp, type TripType } from '@/lib/team/bookingWorkflow'
 
 export type QuotationSummary = { id: string; vendor_name: string; selected: boolean }
 
@@ -18,6 +18,7 @@ export default function QuotesWorkspace() {
   const supabase = useMemo(() => createSupabaseBrowserClient(), [])
   const [quotes, setQuotes] = useState<QuotationSummary[]>([])
   const [context, setContext] = useState('')
+  const [refined, setRefined] = useState(false)
   const [tripType, setTripType] = useState<TripType | null>(null)
   const [loaded, setLoaded] = useState(false)
   const [vendor, setVendor] = useState('')
@@ -36,12 +37,13 @@ export default function QuotesWorkspace() {
     async function load() {
       try {
         const [query, quotations] = await Promise.all([
-          supabase.from('team_queries').select('customer_name,reference,destination,adults,children,child_ages,trip_type').eq('id', id).single(),
+          supabase.from('team_queries').select('id,status,customer_name,reference,destination,adults,children,child_ages,trip_type').eq('id', id).single(),
           supabase.from('team_vendor_quotes').select('id,vendor_name,selected').eq('query_id', id).order('created_at', { ascending: true }),
         ])
         if (!active) return
         if (query.error || quotations.error) throw new Error(query.error?.message || quotations.error?.message)
         setContext(`${query.data.customer_name} · ${query.data.reference} · ${query.data.destination}`)
+        setRefined(isInFollowUp(query.data))
         setTripType(query.data.trip_type)
         setDefaultTitle(query.data.destination || 'Travel package')
         setQuotes(quotations.data ?? [])
@@ -96,7 +98,7 @@ export default function QuotesWorkspace() {
   }
 
   const current = quoteId ? quotes.find(q => q.id === quoteId) : quotes.find(q => q.selected) ?? quotes[0]
-  if (loaded && current) return <PackageOptionsEditor domestic={tripType === 'domestic'} key={current.id} queryId={id} quotationId={current.id}
+  if (loaded && current) return <PackageOptionsEditor refined={refined} domestic={tripType === 'domestic'} key={current.id} queryId={id} quotationId={current.id}
     queryContext={context} quotations={quotes} onCreateQuotation={createQuotation} onPreferQuotation={preferQuotation}
     workspaceMessage={message} />
 

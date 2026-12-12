@@ -7,8 +7,9 @@ import styles from './SupplierPaymentSplits.module.css'
 const inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0 })
 const format = (amount: number) => inr.format(amount / 100)
 
-export function SupplierPaymentService({ name, net, terms, onChange, domestic = false }: {
+export function SupplierPaymentService({ name, net, terms, onChange, domestic = false, verifyGstCredit = false }: {
   domestic?: boolean
+  verifyGstCredit?: boolean
   name: string
   net: number | null
   terms: SupplierTerms
@@ -47,6 +48,17 @@ export function SupplierPaymentService({ name, net, terms, onChange, domestic = 
   return (
     <fieldset className={styles.service}>
       <legend>{name}</legend>
+      {verifyGstCredit && terms.gst.applies && <div className={styles.creditFields}>
+        <label>Recoverable GST (₹)
+          <input inputMode="decimal" value={terms.recoverableGst}
+            onChange={event => onChange({ recoverableGst: event.target.value })} />
+        </label>
+        <label>GST credit verification reference
+          <input value={terms.gstCreditVerificationReference ?? ''}
+            onChange={event => onChange({ gstCreditVerificationReference: event.target.value })} />
+        </label>
+        {!terms.gstCreditVerificationReference?.trim() && <p>Supplier GST is included in the estimated cost until the credit is verified.</p>}
+      </div>}
       <div className={styles.scroll}>
         <table className={styles.table} aria-label={`${name} payment splits`}>
           <thead>

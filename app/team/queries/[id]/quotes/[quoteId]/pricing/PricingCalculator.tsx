@@ -7,7 +7,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { useTeamQuote } from '@/lib/team/useTeamQuote'
 import { createSupabaseBrowserClient } from '@/lib/supabase/browser'
-import { isProtectedBooking, usesNewQuote, type TripType } from '@/lib/team/bookingWorkflow'
+import { isInFollowUp, isProtectedBooking, usesNewQuote, type TripType } from '@/lib/team/bookingWorkflow'
 import { pricingFingerprint } from '@/lib/team/itineraryPricing'
 import QueryWorkspaceHeader from '../../QueryWorkspaceHeader'
 import styles from '../../QueryWorkspace.module.css'
@@ -19,16 +19,17 @@ import {
 
 export type { PricingQuote } from './pricingModel'
 
-export default function PricingCalculator({ reviewQuote, newQuote = false, tripType = null }: {
+export default function PricingCalculator({ reviewQuote, newQuote = false, refined = false, tripType = null }: {
   reviewQuote?: PricingQuote
   newQuote?: boolean
+  refined?: boolean
   tripType?: TripType | null
 }) {
   const { id, quoteId } = useParams<{ id: string; quoteId: string }>()
   const router = useRouter()
   const protectedBooking = isProtectedBooking(id)
-  const quoteContext = newQuote ? { tripType } : undefined
-  const { quote, loaded, message, setMessage, saveQuote, flush } = useTeamQuote<PricingQuote>(id, quoteId, reviewQuote)
+  const quoteContext = newQuote ? { tripType, refined } : undefined
+  const { quote, loaded, message, setMessage, saveQuote, flush } = useTeamQuote<PricingQuote>(id, quoteId, reviewQuote, refined)
   const [activeOptionId, setActiveOptionId] = useWorkspaceParameter('option')
   const [fx, setFx] = useState<FxState>({ rates: null, updatedAt: null, status: 'loading' })
 
@@ -90,7 +91,7 @@ export default function PricingCalculator({ reviewQuote, newQuote = false, tripT
     }
     if (!(await flush())) return
     const prices = {
-      fingerprint: pricingFingerprint(pricedOptions, quote.travellers, newQuote ? tripType : undefined),
+      fingerprint: pricingFingerprint(pricedOptions, quote.travellers, newQuote ? tripType : undefined, refined),
       ...(newQuote ? { tripType } : {}),
       savedAt: new Date().toISOString(),
       options: results.map(({ option, result }) => {
@@ -138,7 +139,7 @@ export default function PricingCalculator({ reviewQuote, newQuote = false, tripT
     const supabase = createSupabaseBrowserClient()
     const { data: customer } = await supabase.from('team_queries').select('id,status,trip_type').eq('id', id).maybeSingle()
     const currentNewQuote = customer && usesNewQuote(customer)
-    if (!customer || currentNewQuote !== newQuote || (newQuote && customer.trip_type !== tripType)) {
+    if (!customer || currentNewQuote !== newQuote || isInFollowUp(customer) !== refined || (newQuote && customer.trip_type !== tripType)) {
       setMessage('The booking changed. Reload before saving prices.')
       return
     }
@@ -148,7 +149,7 @@ export default function PricingCalculator({ reviewQuote, newQuote = false, tripT
       setMessage(existing.error?.message || 'Unable to load itinerary draft. Run the SQL migration first.')
       return
     }
-    if (pricingFingerprint(existing.data.options, existing.data.travellers, newQuote ? tripType : undefined) !== prices.fingerprint) {
+    if (pricingFingerprint(existing.data.options, existing.data.travellers, newQuote ? tripType : undefined, refined) !== prices.fingerprint) {
       setMessage('Pricing changed elsewhere. Reload and check the amounts before continuing.')
       return
     }
@@ -208,7 +209,7 @@ export default function PricingCalculator({ reviewQuote, newQuote = false, tripT
                 <Link href={editorHref} onClick={async event => { event.preventDefault(); if (await flush()) router.push(editorHref) }}>Edit supplier costs</Link>
               </div>
               <div className={workspaceStyles.optionLayout}>
-                <PricingOverview newQuote={newQuote} tripType={tripType} readOnly={!!reviewQuote || protectedBooking} option={option} result={result} update={patch => updatePricing(option.id, patch)} />
+                <PricingOverview newQuote={newQuote} refined={refined} tripType={tripType} readOnly={!!reviewQuote || protectedBooking} option={option} result={result} update={patch => updatePricing(option.id, patch)} />
               </div>
             </section>
           )

@@ -1,8 +1,8 @@
-import { usesNewQuote, type StoredBookingStatus, type TripType } from './bookingWorkflow'
+import { isInFollowUp, usesNewQuote, type StoredBookingStatus, type TripType } from './bookingWorkflow'
 
 // Shared non-secret fingerprint to detect outdated customer price snapshots.
 // This is a change detector, not an authorization or security mechanism.
-export function pricingFingerprint(options: unknown, travellers: unknown, tripType?: TripType | null): string {
+export function pricingFingerprint(options: unknown, travellers: unknown, tripType?: TripType | null, refined = false): string {
   // JSONB can reorder object keys; canonicalize them before hashing.
   const pricedOptions = Array.isArray(options) ? options.map(option => {
     if (!option || !Array.isArray(option.hotels)) return option
@@ -62,7 +62,7 @@ export function pricingFingerprint(options: unknown, travellers: unknown, tripTy
     hash = Math.imul(hash, 16777619)
   }
   const fingerprint = (hash >>> 0).toString(16)
-  return tripType === undefined ? fingerprint : `new-quote-v1:${tripType}:${fingerprint}`
+  return tripType === undefined ? fingerprint : `new-quote-v${refined ? 2 : 1}:${tripType}:${fingerprint}`
 }
 
 export type PackagePriceLine = { label: string; amount: number }
@@ -105,7 +105,8 @@ export function currentPriceSnapshot(snapshot: PublicPriceSnapshot | undefined, 
   const requiresNewQuote = usesNewQuote(query) || snapshot.tripType !== undefined
   if (requiresNewQuote && (!query.trip_type || snapshot.tripType !== query.trip_type)) return false
   if (query.trip_type === 'domestic' && snapshot.options.some(option => (option.tcs ?? 0) > 0)) return false
-  return snapshot.fingerprint === pricingFingerprint(options, travellers, requiresNewQuote ? query.trip_type : undefined)
+  const refined = isInFollowUp(query) || snapshot.fingerprint.startsWith('new-quote-v2:')
+  return snapshot.fingerprint === pricingFingerprint(options, travellers, requiresNewQuote ? query.trip_type : undefined, refined)
 }
 
 export function formatInr(value: number): string {

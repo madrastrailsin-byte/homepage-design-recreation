@@ -12,8 +12,12 @@ export function isProtectedBooking(id: string) {
   return protectedBookings.has(id)
 }
 
+export function isInFollowUp(booking: { id: string; status: StoredBookingStatus }) {
+  return !isProtectedBooking(booking.id) && (booking.status === 'Draft' || booking.status === 'Shared')
+}
+
 export function usesNewQuote(booking: { id: string; status: StoredBookingStatus; trip_type?: TripType | null }) {
-  return !isProtectedBooking(booking.id) && (booking.status === 'Draft' || booking.status === 'Shared' || !!booking.trip_type)
+  return isInFollowUp(booking) || (!isProtectedBooking(booking.id) && !!booking.trip_type)
 }
 
 export function bookingStatus(booking: { status: StoredBookingStatus; trip_completed_on: string | null }): BookingStatus {

@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { isInFollowUp } from './bookingWorkflow'
 import { createSupabaseBrowserClient } from '../supabase/browser'
 
 type QuoteShape = {
@@ -14,7 +15,7 @@ type QuoteShape = {
   updatedAt?: string
 }
 
-export function useTeamQuote<T extends QuoteShape>(queryId: string, quoteId: string, reviewQuote?: T) {
+export function useTeamQuote<T extends QuoteShape>(queryId: string, quoteId: string, reviewQuote?: T, requireFollowUp = false) {
   const supabase = useMemo(() => createSupabaseBrowserClient(), [])
   const [quote, setQuote] = useState<T | null>(null)
   const [loaded, setLoaded] = useState(false)
@@ -47,6 +48,13 @@ export function useTeamQuote<T extends QuoteShape>(queryId: string, quoteId: str
     const operation = queue.current.then(async () => {
       if (!serverRevision.current) throw new Error('Reload the quotation before saving.')
       if (!snapshot.vendorName.trim()) throw new Error('Enter the vendor name before saving.')
+      if (requireFollowUp) {
+        const { data: booking, error } = await supabase.from('team_queries')
+          .select('id,status').eq('id', queryId).maybeSingle()
+        if (error || !booking || !isInFollowUp(booking)) {
+          throw new Error('Reload the booking before applying changes to New Quote pricing.')
+        }
+      }
       const { data, error } = await supabase.from('team_vendor_quotes')
         .update({
           vendor_name: snapshot.vendorName.trim(),
@@ -76,7 +84,7 @@ export function useTeamQuote<T extends QuoteShape>(queryId: string, quoteId: str
       setMessage(error instanceof Error ? `Save failed: ${error.message}` : 'Save failed.')
       return false
     }
-  }, [queryId, quoteId, supabase, reviewKey])
+  }, [queryId, quoteId, supabase, reviewKey, requireFollowUp])
 
   const saveQuote = useCallback((next: T) => {
     latest.current = next

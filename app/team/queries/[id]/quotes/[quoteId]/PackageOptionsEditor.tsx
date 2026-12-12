@@ -299,6 +299,7 @@ import AiQuotationImport from './AiQuotationImport'
 
 type EditorProps = {
   domestic?: boolean
+  refined?: boolean
   queryId?: string
   quotationId?: string
   queryContext?: string
@@ -308,7 +309,7 @@ type EditorProps = {
   workspaceMessage?: string
 }
 
-export default function PackageOptionsEditor({ domestic = false, queryId, quotationId, queryContext, quotations = [], onCreateQuotation, onPreferQuotation, workspaceMessage }: EditorProps = {}) {
+export default function PackageOptionsEditor({ domestic = false, refined = false, queryId, quotationId, queryContext, quotations = [], onCreateQuotation, onPreferQuotation, workspaceMessage }: EditorProps = {}) {
   const params = useParams<{ id: string; quoteId: string }>()
   const id = queryId ?? params.id
   const quoteId = quotationId ?? params.quoteId
@@ -319,7 +320,7 @@ export default function PackageOptionsEditor({ domestic = false, queryId, quotat
   const [referenceCurrency, setReferenceCurrency] = useState('USD')
   const [manualSaving, setManualSaving] = useState(false)
   const router = useRouter()
-  const { quote, loaded, message, setMessage, saveQuote, flush, appendAiOptions } = useTeamQuote<Quote & { referenceRates?: Record<string, string> }>(id, quoteId)
+  const { quote, loaded, message, setMessage, saveQuote, flush, appendAiOptions } = useTeamQuote<Quote & { referenceRates?: Record<string, string> }>(id, quoteId, undefined, refined)
   const referenceRates = quote?.referenceRates ?? {}
   const [fx, setFx] = useState<FxState>({
     rates: null, updatedAt: null, status: 'loading',
@@ -757,7 +758,7 @@ export default function PackageOptionsEditor({ domestic = false, queryId, quotat
                 const serviceName = supplierPaymentServiceNames[cost.category]
                 const name = cost.description && cost.description !== serviceName
                   ? `${serviceName} · ${cost.description}` : serviceName
-                return <SupplierPaymentService domestic={domestic} key={cost.id} name={name}
+                return <SupplierPaymentService verifyGstCredit={refined} domestic={domestic} key={cost.id} name={name}
                   net={calculateInr(cost, quote.travellers, fx.rates)} terms={terms}
                   onChange={patch => updateCost(option.id, cost.id, { supplierTerms: { ...terms, ...patch } })} />
               })}

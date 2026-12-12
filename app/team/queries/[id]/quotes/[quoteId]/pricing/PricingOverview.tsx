@@ -1,9 +1,12 @@
 import type { TripType } from '@/lib/team/bookingWorkflow'
 import { customerDefaults } from '@/lib/team/pricingFinance'
 import type { ReactNode } from 'react'
-import { CUSTOMER_TYPES, preciseMoney, type PackageOption, type PricingResult, type PricingSettings } from './pricingModel'
+import { optionalMarkup, CUSTOMER_TYPES, preciseMoney, type PackageOption, type PricingResult, type PricingSettings } from './pricingModel'
 import styles from './PricingWorkspace.module.css'
 
+const quoteCurrency = new Intl.NumberFormat('en-IN', {
+  style: 'currency', currency: 'INR', maximumFractionDigits: 2, minimumFractionDigits: 0,
+})
 const money = (n: number) => Number.isFinite(n) ? preciseMoney.format(n) : '—'
 
 function Line({ label, children, total = false }: {
@@ -16,8 +19,9 @@ function Line({ label, children, total = false }: {
 
 import CustomerPaymentWorkspace from './CustomerPaymentWorkspace'
 
-export default function PricingOverview({ option, result, update, readOnly = false, newQuote = false, tripType = null }: {
+export default function PricingOverview({ option, result, update, readOnly = false, newQuote = false, refined = false, tripType = null }: {
   newQuote?: boolean
+  refined?: boolean
   tripType?: TripType | null
   readOnly?: boolean;
   option: PackageOption
@@ -50,6 +54,7 @@ export default function PricingOverview({ option, result, update, readOnly = fal
   const land = result.originalSellingPrice -
     result.originalComponents.visa - result.originalComponents.insurance
 
+  const quoteMoney = refined ? (amount: number) => Number.isFinite(amount) ? quoteCurrency.format(amount) : '—' : money
   const taxesReady = result.ready && !result.financialIssues.length
   if (newQuote) return <div className={styles.cleanOverview}>
     <section>
@@ -59,9 +64,26 @@ export default function PricingOverview({ option, result, update, readOnly = fal
           <input className={styles.control} inputMode="decimal" aria-label="MT Markup"
             value={settings.markupPct} onChange={event => update({ markupPct: event.target.value })} />
         </Line>
-        <Line label="Supplier payable">{result.ready ? money(result.supplierTotals.payable / 100) : 'Pending'}</Line>
-        <Line label="Projected profit">{taxesReady ? money(result.profit.projectedCash / 100) : 'Pending'}</Line>
+        {refined && <Line label="Projected Shareable Profit" total>
+          <output aria-live="polite">{result.projectedShareableProfit === null
+            ? 'Pending' : quoteMoney(result.projectedShareableProfit / 100)}</output>
+        </Line>}
+        <Line label="Supplier payable">{result.ready ? quoteMoney(result.supplierTotals.payable / 100) : 'Pending'}</Line>
+        {!refined && <Line label="Projected profit">{taxesReady ? quoteMoney(result.profit.projectedCash / 100) : 'Pending'}</Line>}
+        {refined && <Line label="Direct expenses (₹)">
+          <input aria-label="Direct expenses" className={styles.control} inputMode="decimal"
+            value={settings.directExpenses ?? ''} onChange={event => update({ directExpenses: event.target.value })} />
+        </Line>}
       </dl>
+      {refined && <fieldset className={styles.markupOptions}>
+        <legend>Apply markup to</legend>
+        <span>Land package included</span>
+        {optionalMarkup.map(({ field, label }) => <label key={field}>
+          <input type="checkbox" checked={settings[field] === true}
+            onChange={event => update({ [field]: event.target.checked })} />
+          {label}
+        </label>)}
+      </fieldset>}
     </section>
     <section>
       <h3>Customer Price</h3>
@@ -80,10 +102,10 @@ export default function PricingOverview({ option, result, update, readOnly = fal
           <input aria-label="Overseas TCS exemption basis" className={styles.control}
             value={settings.overseasTcsExemption ?? ''} onChange={event => update({ overseasTcsExemption: event.target.value })} />
         </Line>}
-        <Line label="Selling price before tax">{result.ready ? money(result.totalWithFlights) : 'Pending'}</Line>
-        <Line label="GST">{taxesReady ? money(result.gst) : 'Pending'}</Line>
-        {tripType === 'international' && <Line label="TCS">{taxesReady ? money(result.tcs) : 'Pending'}</Line>}
-        <Line label="Customer payable" total>{taxesReady ? money(result.total) : 'Pending'}</Line>
+        <Line label="Selling price before tax">{result.ready ? quoteMoney(result.totalWithFlights) : 'Pending'}</Line>
+        <Line label="GST">{taxesReady ? quoteMoney(result.gst) : 'Pending'}</Line>
+        {tripType === 'international' && <Line label="TCS">{taxesReady ? quoteMoney(result.tcs) : 'Pending'}</Line>}
+        <Line label="Customer payable" total>{taxesReady ? quoteMoney(result.total) : 'Pending'}</Line>
       </dl>
     </section>
     <CustomerPaymentWorkspace result={result} update={update} readOnly={readOnly} internalEstimate={result.total} />

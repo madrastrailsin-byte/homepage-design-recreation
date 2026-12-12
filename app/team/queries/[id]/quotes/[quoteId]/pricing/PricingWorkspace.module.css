@@ -977,3 +977,22 @@ input.control,
   font-family: 'DIN Round Pro', sans-serif !important;
   font-variant-numeric: tabular-nums;
 }
+
+.markupOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 12px 14px 0;
+  padding: 4px 0 0;
+  border: 0;
+}
+
+.markupOptions legend {
+  font-weight: 600;
+}
+
+.markupOptions label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}

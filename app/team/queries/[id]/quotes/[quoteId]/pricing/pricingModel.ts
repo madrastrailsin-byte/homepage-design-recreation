@@ -52,6 +52,7 @@ export type PricingSettings = {
   visaMarkupApplies?: boolean
   insuranceMarkupApplies?: boolean
   flightMarkupApplies?: boolean
+  standaloneMarkupApplies?: boolean
   discountInr?: number
   gstPct: string // Land-package GST rate; preserves the existing saved value.
   tcsPct: string
@@ -127,6 +128,13 @@ const DEFAULT_PRICING: PricingSettings = {
 export const preciseMoney = new Intl.NumberFormat('en-IN', {
   style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 0,
 })
+export const optionalMarkup = [
+  { field: 'flightMarkupApplies', label: 'Flights' },
+  { field: 'visaMarkupApplies', label: 'Visas' },
+  { field: 'insuranceMarkupApplies', label: 'Insurance' },
+  { field: 'standaloneMarkupApplies', label: 'Standalone services' },
+] as const
+
 export const COMPONENTS: { key: CostCategory; label: string }[] = [
   { key: 'land', label: 'Land package' },
   { key: 'visa', label: 'Visa' },
@@ -197,7 +205,7 @@ function inferredChildrenWithBed(option: PackageOption, travellers?: Travellers)
   return children
 }
 
-export function calculate(option: PackageOption, travellers: Travellers | undefined, rates: Record<string, number> | null, quoteContext?: { tripType: TripType | null }) {
+export function calculate(option: PackageOption, travellers: Travellers | undefined, rates: Record<string, number> | null, quoteContext?: { tripType: TripType | null; refined?: boolean }) {
   const byCategory: Record<CostCategory, number> = { land: 0, visa: 0, insurance: 0, flight: 0, additional: 0 }
   const byBasis: Record<ActiveBasis, CostAllocation> = {
     group: { base: 0, flights: 0, gst: 0, tcs: 0, flightGst: 0, flightTcs: 0 },
@@ -207,6 +215,8 @@ export function calculate(option: PackageOption, travellers: Travellers | undefi
   }
   const settings = { ...DEFAULT_PRICING, ...option.pricing }
   const domestic = quoteContext?.tripType === 'domestic'
+  const refined = quoteContext?.refined === true
+  if (refined) settings.absorbVisa = false
   const markupPct = parsePercent(settings.markupPct)
   const qualifyingTourPackage = settings.qualifyingTourPackage ?? (option.costs ?? [])
     .some(cost => cost.category === 'land' && settings.includedCosts?.[cost.id] !== false)
@@ -229,7 +239,7 @@ export function calculate(option: PackageOption, travellers: Travellers | undefi
     visa: settings.visaMarkupApplies === true,
     insurance: settings.insuranceMarkupApplies === true,
     flight: settings.flightMarkupApplies === true,
-    additional: true,
+    additional: !refined || settings.standaloneMarkupApplies === true,
   }
   const supplier = new Map<string, ReturnType<typeof supplierAmounts> & { net: number }>()
   let eligibleBuying = 0
@@ -250,7 +260,10 @@ export function calculate(option: PackageOption, travellers: Travellers | undefi
       continue
     }
     const terms = supplierTermsForTrip(cost.supplierTerms, domestic)
-    supplier.set(cost.id, { ...supplierAmounts(value, terms), net: paise(value) })
+    const assessedTerms = refined && !terms.gstCreditVerificationReference?.trim()
+      ? { ...terms, recoverableGst: '' }
+      : terms
+    supplier.set(cost.id, { ...supplierAmounts(value, assessedTerms), net: paise(value) })
   }
   const supplierTotals = {
     net: 0, payable: 0, tcs: 0, gst: 0, valid: true,
@@ -260,14 +273,16 @@ export function calculate(option: PackageOption, travellers: Travellers | undefi
     if (!charge) continue
     const net = charge.net / 100
     const applies = markupApplies[cost.category]
-    if (applies) eligibleBuying += net
+    const markupBase = refined ? (charge.net + charge.nonRecoverableGst) / 100 : net
+    if (applies) eligibleBuying += markupBase
     byCategory[cost.category] += net
     supplierTotals.net += charge.net
     supplierTotals.payable += charge.payable
     supplierTotals.gst += quoteContext ? charge.nonRecoverableGst : charge.gst
     supplierTotals.tcs += charge.tcs
     supplierTotals.valid &&= charge.valid
-    const markedUp = net * (1 + (applies ? (markupPct ?? 0) / 100 : 0))
+    const markupAmount = applies ? markupBase * (markupPct ?? 0) / 100 : 0
+    const markedUp = refined ? net + markupAmount : net * (1 + (applies ? (markupPct ?? 0) / 100 : 0))
     rows.push({
       category: cost.category, basis: (cost.pricingBasis ?? 'group') as ActiveBasis, description: cost.description,
       withMarkup: quoteContext ? paise(markedUp) / 100 : markedUp,
@@ -373,7 +388,7 @@ export function calculate(option: PackageOption, travellers: Travellers | undefi
   const cashProfit = profitAmounts({
     preTaxSales, preTaxBuying: supplierTotal, eligibleBuying,
     supplierTcs: supplierTotals.tcs, supplierGst: supplierTotals.gst,
-    expenses: settings.directExpenses ?? '', recoveries: settings.tcsRecoveries ?? [],
+    expenses: settings.directExpenses ?? '', recoveries: refined ? [] : settings.tcsRecoveries ?? [],
   })
   // Pass-through supplier taxes are recovered in the sale and deducted once from cash profit.
   const taxExclusiveSales = paise(preTaxSales) - supplierTotals.gst - supplierTotals.tcs
@@ -466,6 +481,10 @@ export function calculate(option: PackageOption, travellers: Travellers | undefi
     .every(variant => Math.abs(allocatedTotals[variant] - expectedTotals[variant]) <= 0.02)
   const ready = selected.length > 0 && incompleteRows === 0 && validPercentages && discountValid &&
     Number.isSafeInteger(paise(preTaxSales)) && preTaxSales >= 0
+  // Cash profit starts from the pre-tax sale. Supplier TCS remains reserved
+  // and customer GST and TCS never enter the shareable amount.
+  const projectedShareableProfit = refined && ready && quoteContext.tripType &&
+    supplierTotals.valid && profit.valid ? Math.max(0, profit.projectedCash) : null
   const financialIssues = [
     ...(quoteContext && !quoteContext.tripType ? ['Select Domestic or International in Customer Details.'] : []),
     ...(quoteContext && !qualifyingTourPackage && (!gstRate || parsePercent(gstRate) === null || Number(gstRate) > 100) ? ['Enter the applicable GST rate for this service.'] : []),
@@ -495,7 +514,7 @@ export function calculate(option: PackageOption, travellers: Travellers | undefi
     collectionIssues.length === 0 && collection?.reconciled && settings.reconciliationKey === reconciliationKey
   const distributable = eligible ? Math.max(0, profit.projectedCash) : null
   return {
-    byCategory, selected, settings, qualifyingTourPackage, incompleteRows, validPercentages, ready, financialIssues, collectionIssues, profit, supplier, supplierTotals, collection, collectionBase, paymentMatches, settlement, reconciliationKey, distributable,
+    byCategory, selected, settings, projectedShareableProfit, qualifyingTourPackage, incompleteRows, validPercentages, ready, financialIssues, collectionIssues, profit, supplier, supplierTotals, collection, collectionBase, paymentMatches, settlement, reconciliationKey, distributable,
     supplierTotal, taxExclusiveSales, flightsSellingPrice, originalSellingPrice, discount, discountValid, actualProfit, actualMarkup, sellingSubtotal, totalWithFlights,
     gst, tcs, flightGst, flightTcs, total, count, counts, children, childSplitValid, categoryCountsValid,
     packageLines, originalComponents, packagePerPerson, landByBasis, suggestedBase, perPersonPrices, allocatedTotals, expectedTotals, difference, reconciled,
