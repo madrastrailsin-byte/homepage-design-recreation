@@ -25,7 +25,7 @@ type Travellers = {
 }
 
 import {
-  supplierDefaults, supplierAmounts,
+  supplierTermsForTrip, supplierAmounts,
   type SupplierTerms
 } from '../../../../../../lib/team/pricingFinance'
 
@@ -163,13 +163,14 @@ function calculateInr(
   return rate === null ? null : cost.amount * quantity * rate
 }
 
-function CostRow({ cost, travellers, rates, onChange, onRemove, rowNumber }: {
+function CostRow({ cost, travellers, rates, onChange, onRemove, rowNumber, domestic }: {
   cost: Cost
   travellers?: Travellers
   rates: Record<string, number> | null
   onChange: (patch: Partial<Cost>) => void
   onRemove: () => void
   rowNumber: number
+  domestic: boolean
 }) {
   const basis = cost.pricingBasis ?? 'group'
   const [amountText, setAmountText] = useState(String(cost.amount))
@@ -177,7 +178,7 @@ function CostRow({ cost, travellers, rates, onChange, onRemove, rowNumber }: {
   const automaticRate = getAutoRate(cost.currency, rates)
   const rate = getEffectiveRate(cost, rates)
   const converted = calculateInr(cost, travellers, rates)
-  const terms = cost.supplierTerms ?? supplierDefaults
+  const terms = supplierTermsForTrip(cost.supplierTerms, domestic)
   const gst = { ...terms.gst, rate: terms.gst.rate || '5' }
   const tcs = { ...terms.tcs, rate: terms.tcs.rate || '2' }
   const taxes = converted === null ? null : supplierAmounts(converted, terms)
@@ -243,6 +244,7 @@ function CostRow({ cost, travellers, rates, onChange, onRemove, rowNumber }: {
       <td>
         <input type="checkbox" className={styles.supplierTaxCheck}
           aria-label="Apply supplier TCS"
+          disabled={domestic}
           checked={tcs.applies}
           onChange={e => setTerms({tcs:{...tcs,applies:e.target.checked}})} />
       </td>
@@ -255,13 +257,13 @@ function CostRow({ cost, travellers, rates, onChange, onRemove, rowNumber }: {
   )
 }
 
-function OptionSubtotal({ costs, travellers, rates }: {
-  costs: Cost[]; travellers?: Travellers; rates: Record<string, number> | null
+function OptionSubtotal({ costs, travellers, rates, domestic }: {
+  costs: Cost[]; travellers?: Travellers; rates: Record<string, number> | null; domestic: boolean
 }) {
   const rows = costs.map(cost => {
     const net = calculateInr(cost, travellers, rates)
     return net === null ? null : {
-      net, ...supplierAmounts(net, cost.supplierTerms)
+      net, ...supplierAmounts(net, supplierTermsForTrip(cost.supplierTerms, domestic))
     }
   })
   const pending = rows.some(row => !row || !Number.isFinite(row.payable))
@@ -275,7 +277,7 @@ function OptionSubtotal({ costs, travellers, rates }: {
         {[
           ['Net buying cost', net],
           ['Supplier GST', gst / 100],
-          ['Supplier TCS', tcs / 100],
+          ...(domestic ? [] : [['Supplier TCS', tcs / 100]]),
           ['Total supplier payable', payable / 100]
         ].map(([label, amount]) => (
           <div key={String(label)}>
@@ -296,6 +298,7 @@ function OptionSubtotal({ costs, travellers, rates }: {
 import AiQuotationImport from './AiQuotationImport'
 
 type EditorProps = {
+  domestic?: boolean
   queryId?: string
   quotationId?: string
   queryContext?: string
@@ -305,7 +308,7 @@ type EditorProps = {
   workspaceMessage?: string
 }
 
-export default function PackageOptionsEditor({ queryId, quotationId, queryContext, quotations = [], onCreateQuotation, onPreferQuotation, workspaceMessage }: EditorProps = {}) {
+export default function PackageOptionsEditor({ domestic = false, queryId, quotationId, queryContext, quotations = [], onCreateQuotation, onPreferQuotation, workspaceMessage }: EditorProps = {}) {
   const params = useParams<{ id: string; quoteId: string }>()
   const id = queryId ?? params.id
   const quoteId = quotationId ?? params.quoteId
@@ -738,11 +741,11 @@ export default function PackageOptionsEditor({ queryId, quotationId, queryContex
               <table className={`${styles.sheetTable} ${styles.costSheet}`} aria-label={`Supplier costing for ${option.name}`}>
                 <colgroup><col style={{width:'11%'}}/><col style={{width:'13%'}}/><col style={{width:'11%'}}/><col style={{width:'7%'}}/><col style={{width:'8%'}}/><col style={{width:'5%'}}/><col style={{width:'8%'}}/><col style={{width:'7%'}}/><col style={{width:'7%'}}/><col style={{width:'9%'}}/><col style={{width:'10%'}}/><col style={{width:'4%'}}/></colgroup>
                 <thead><tr><th scope="col">Service</th><th scope="col">Details</th><th scope="col">Pax category</th><th scope="col">Currency</th><th scope="col">Unit cost</th><th scope="col">Qty</th><th scope="col">INR rate</th><th scope="col">GST (5%)</th><th scope="col">TCS (2%)</th><th scope="col">Net ₹</th><th scope="col">Payable ₹</th><th scope="col"><span className="sr-only">Remove</span></th></tr></thead>
-                <tbody>{option.costs.map((cost, index) => <CostRow key={cost.id} cost={cost} rowNumber={index + 1} travellers={quote.travellers} rates={fx.rates}
+                <tbody>{option.costs.map((cost, index) => <CostRow domestic={domestic} key={cost.id} cost={cost} rowNumber={index + 1} travellers={quote.travellers} rates={fx.rates}
                   onChange={patch => updateCost(option.id, cost.id, patch)} onRemove={() => modifyOption(option.id, current => ({ ...current, costs: current.costs.filter(item => item.id !== cost.id) }))} />)}
 
                 </tbody>
-                <tfoot><OptionSubtotal costs={option.costs} travellers={quote.travellers} rates={fx.rates} /></tfoot>
+                <tfoot><OptionSubtotal domestic={domestic} costs={option.costs} travellers={quote.travellers} rates={fx.rates} /></tfoot>
               </table>
             </div>
 
@@ -750,11 +753,11 @@ export default function PackageOptionsEditor({ queryId, quotationId, queryContex
               <summary>Supplier Payment Splits</summary>
               <p className={paymentStyles.note}>Enter tax-inclusive amounts. Select the taxes included in each split.</p>
               {option.costs.map(cost => {
-                const terms = cost.supplierTerms ?? supplierDefaults
+                const terms = supplierTermsForTrip(cost.supplierTerms, domestic)
                 const serviceName = supplierPaymentServiceNames[cost.category]
                 const name = cost.description && cost.description !== serviceName
                   ? `${serviceName} · ${cost.description}` : serviceName
-                return <SupplierPaymentService key={cost.id} name={name}
+                return <SupplierPaymentService domestic={domestic} key={cost.id} name={name}
                   net={calculateInr(cost, quote.travellers, fx.rates)} terms={terms}
                   onChange={patch => updateCost(option.id, cost.id, { supplierTerms: { ...terms, ...patch } })} />
               })}

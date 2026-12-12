@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation'
 import { createSupabaseSessionClient } from '../../../../../../../lib/supabase/session'
+import { usesNewQuote } from '@/lib/team/bookingWorkflow'
 import PricingCalculator from './PricingCalculator'
 import { pricingReviewQuote } from './pricingReviewQuote'
 
@@ -16,6 +17,8 @@ export default async function PricingPage({ params }: {
   if (error || !user) redirect('/team/login')
   const { data: quote } = await supabase.from('team_vendor_quotes')
     .select('id').eq('id', quoteId).eq('query_id', id).maybeSingle()
-  if (!quote) notFound()
-  return <PricingCalculator />
+  const { data: booking } = await supabase.from('team_queries')
+    .select('id,status,trip_type').eq('id', id).maybeSingle()
+  if (!quote || !booking) notFound()
+  return <PricingCalculator newQuote={usesNewQuote(booking)} tripType={booking.trip_type} />
 }

@@ -1,3 +1,4 @@
+import type { TripType } from '@/lib/team/bookingWorkflow'
 import { customerDefaults } from '@/lib/team/pricingFinance'
 import type { ReactNode } from 'react'
 import { CUSTOMER_TYPES, preciseMoney, type PackageOption, type PricingResult, type PricingSettings } from './pricingModel'
@@ -15,7 +16,9 @@ function Line({ label, children, total = false }: {
 
 import CustomerPaymentWorkspace from './CustomerPaymentWorkspace'
 
-export default function PricingOverview({ option, result, update, readOnly = false }: {
+export default function PricingOverview({ option, result, update, readOnly = false, newQuote = false, tripType = null }: {
+  newQuote?: boolean
+  tripType?: TripType | null
   readOnly?: boolean;
   option: PackageOption
   result: PricingResult
@@ -46,6 +49,45 @@ export default function PricingOverview({ option, result, update, readOnly = fal
 
   const land = result.originalSellingPrice -
     result.originalComponents.visa - result.originalComponents.insurance
+
+  const taxesReady = result.ready && !result.financialIssues.length
+  if (newQuote) return <div className={styles.cleanOverview}>
+    <section>
+      <h3>New Quote</h3>
+      <dl className={styles.ledger}>
+        <Line label="MT Markup (%)">
+          <input className={styles.control} inputMode="decimal" aria-label="MT Markup"
+            value={settings.markupPct} onChange={event => update({ markupPct: event.target.value })} />
+        </Line>
+        <Line label="Supplier payable">{result.ready ? money(result.supplierTotals.payable / 100) : 'Pending'}</Line>
+        <Line label="Projected profit">{taxesReady ? money(result.profit.projectedCash / 100) : 'Pending'}</Line>
+      </dl>
+    </section>
+    <section>
+      <h3>Customer Price</h3>
+      {!tripType && <p>Select Domestic or International in Customer Details to calculate taxes.</p>}
+      {tripType && <label>
+        <input type="checkbox" checked={result.qualifyingTourPackage}
+          onChange={event => update({ qualifyingTourPackage: event.target.checked })} />
+        {' '}Qualifying tour package
+      </label>}
+      <dl className={styles.ledger}>
+        {tripType && !result.qualifyingTourPackage && <Line label="Applicable GST (%)">
+          <input aria-label="Applicable GST rate" className={styles.control} inputMode="decimal"
+            value={settings.assessedGstRate ?? ''} onChange={event => update({ assessedGstRate: event.target.value })} />
+        </Line>}
+        {tripType === 'international' && result.qualifyingTourPackage && <Line label="Overseas TCS exemption basis, if applicable">
+          <input aria-label="Overseas TCS exemption basis" className={styles.control}
+            value={settings.overseasTcsExemption ?? ''} onChange={event => update({ overseasTcsExemption: event.target.value })} />
+        </Line>}
+        <Line label="Selling price before tax">{result.ready ? money(result.totalWithFlights) : 'Pending'}</Line>
+        <Line label="GST">{taxesReady ? money(result.gst) : 'Pending'}</Line>
+        {tripType === 'international' && <Line label="TCS">{taxesReady ? money(result.tcs) : 'Pending'}</Line>}
+        <Line label="Customer payable" total>{taxesReady ? money(result.total) : 'Pending'}</Line>
+      </dl>
+    </section>
+    <CustomerPaymentWorkspace result={result} update={update} readOnly={readOnly} internalEstimate={result.total} />
+  </div>
 
   return <div className={styles.cleanOverview}>
     <section>

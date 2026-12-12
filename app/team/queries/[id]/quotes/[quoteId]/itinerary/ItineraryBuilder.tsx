@@ -7,7 +7,7 @@ import styles from '../../QueryWorkspace.module.css'
 import { useParams, useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createSupabaseBrowserClient } from '../../../../../../../lib/supabase/browser'
-import { formatInr, pricingFingerprint, type PublicPriceSnapshot } from '../../../../../../../lib/team/itineraryPricing'
+import { formatInr, currentPriceSnapshot, type PublicPriceSnapshot } from '../../../../../../../lib/team/itineraryPricing'
 import { buildPublicPayload, itineraryDate, itineraryMeals, type ItineraryMeal } from '../../../../../../../lib/team/publicItinerary'
 import itineraryStyles from '../../../../../../itinerary/[slug]/itinerary-print.module.css'
 
@@ -49,7 +49,8 @@ type Quote = {
   travellers?: { adults: number; children: number; childAges?: Array<number | ''> }
   itinerary?: Partial<Draft>
 }
-type Query = { customer_name: string; reference: string; destination: string; travel_date: string; owner_id: string }
+type Query = { id: string; status: import('@/lib/team/bookingWorkflow').StoredBookingStatus;
+  trip_type: import('@/lib/team/bookingWorkflow').TripType | null; customer_name: string; reference: string; destination: string; travel_date: string; owner_id: string }
 
 const EMPTY: Draft = {
   title: '', introduction: '', heroImageUrl: '', days: [], inclusions: '',
@@ -606,7 +607,7 @@ export default function ItineraryBuilder() {
     let cancelled = false
     async function load() {
       const [q, v, shared] = await Promise.all([
-        supabase.from('team_queries').select('customer_name,reference,destination,travel_date,owner_id').eq('id', id).maybeSingle(),
+        supabase.from('team_queries').select('id,status,trip_type,customer_name,reference,destination,travel_date,owner_id').eq('id', id).maybeSingle(),
         supabase.from('team_vendor_quotes').select('id,title,selected,options,travellers,itinerary,updated_at').eq('id', quoteId).eq('query_id', id).maybeSingle(),
         supabase.from('team_shared_itineraries').select('slug,quote_id,is_published').eq('query_id', id).maybeSingle(),
       ])
@@ -850,7 +851,10 @@ export default function ItineraryBuilder() {
       if (!persisted.title) persisted.title = suggestedTitle(query.destination)
       if (!persisted.introduction) persisted.introduction = DEFAULT_INTRODUCTION
       if (!persisted.heroImageUrl && SHARED_HERO_IMAGE_URL) persisted.heroImageUrl = SHARED_HERO_IMAGE_URL
-      const payload = buildPublicPayload(persisted, query, live, await getAssignedConsultant())
+      const { data: liveQuery, error: queryError } = await supabase.from('team_queries')
+        .select('id,status,trip_type,customer_name,reference,destination,travel_date,owner_id').eq('id', id).maybeSingle()
+      if (queryError || !liveQuery) throw new Error('Unable to verify the current booking before publishing.')
+      const payload = buildPublicPayload(persisted, liveQuery, live, await getAssignedConsultant())
       const { data: shared, error } = await supabase.rpc('publish_team_itinerary', {
         p_query: id, p_quote: quoteId, p_revision: live.updated_at,
         p_snapshot: payload, p_refresh_only: false,
@@ -909,8 +913,7 @@ export default function ItineraryBuilder() {
   if (!loaded) return <main className="p-10">Loading itinerary…</main>
   if (!query || !quote) return <main className="p-10 text-[#9b5550]">{saveStatus} <ReturnToDashboard /></main>
 
-  const pricingCurrent = Boolean(draft.prices &&
-    draft.prices.fingerprint === pricingFingerprint(quote.options || [], quote.travellers))
+  const pricingCurrent = currentPriceSnapshot(draft.prices, quote.options || [], quote.travellers, query)
 
   const activeDay = draft.days.find(day => day.id === selectedDayId) ?? draft.days[0]
   const activeDayIndex = activeDay ? draft.days.findIndex(day => day.id === activeDay.id) : -1

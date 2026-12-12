@@ -27,7 +27,7 @@ export default async function PrivatePrintPage({
 
   const { data: query } = await supabase
     .from('team_queries')
-    .select('customer_name,reference,destination,travel_date,owner_id')
+    .select('id,status,trip_type,customer_name,reference,destination,travel_date,owner_id')
     .eq('id', id).maybeSingle()
 
   const { data: quote } = await supabase

@@ -33,6 +33,16 @@ export const customerDefaults: CustomerTerms = {
   tcs: { applies: true, rate: '2', exempt: '', basis: '' }, tcsOnGst: true, gstExcludedFromTcs: '',
 }
 
+export function supplierTermsForTrip(terms: SupplierTerms | undefined, domestic: boolean): SupplierTerms {
+  const source = terms ?? supplierDefaults
+  return domestic ? {
+    ...source,
+    tcs: { applies: false, rate: '' },
+    tcsOnGst: false,
+    payments: source.payments.map(payment => ({ ...payment, applyTcs: false })),
+  } : source
+}
+
 export function paise(amount: number) {
   return Math.round((amount + Number.EPSILON) * 100)
 }

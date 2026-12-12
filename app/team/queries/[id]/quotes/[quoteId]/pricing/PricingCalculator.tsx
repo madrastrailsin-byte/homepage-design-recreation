@@ -7,6 +7,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { useTeamQuote } from '@/lib/team/useTeamQuote'
 import { createSupabaseBrowserClient } from '@/lib/supabase/browser'
+import { isProtectedBooking, usesNewQuote, type TripType } from '@/lib/team/bookingWorkflow'
 import { pricingFingerprint } from '@/lib/team/itineraryPricing'
 import QueryWorkspaceHeader from '../../QueryWorkspaceHeader'
 import styles from '../../QueryWorkspace.module.css'
@@ -18,9 +19,15 @@ import {
 
 export type { PricingQuote } from './pricingModel'
 
-export default function PricingCalculator({ reviewQuote }: { reviewQuote?: PricingQuote }) {
+export default function PricingCalculator({ reviewQuote, newQuote = false, tripType = null }: {
+  reviewQuote?: PricingQuote
+  newQuote?: boolean
+  tripType?: TripType | null
+}) {
   const { id, quoteId } = useParams<{ id: string; quoteId: string }>()
   const router = useRouter()
+  const protectedBooking = isProtectedBooking(id)
+  const quoteContext = newQuote ? { tripType } : undefined
   const { quote, loaded, message, setMessage, saveQuote, flush } = useTeamQuote<PricingQuote>(id, quoteId, reviewQuote)
   const [activeOptionId, setActiveOptionId] = useWorkspaceParameter('option')
   const [fx, setFx] = useState<FxState>({ rates: null, updatedAt: null, status: 'loading' })
@@ -44,7 +51,7 @@ export default function PricingCalculator({ reviewQuote }: { reviewQuote?: Prici
   }, [reviewQuote])
 
   function updatePricing(optionId: string, patch: Partial<PricingSettings>) {
-    if (!quote) return
+    if (!quote || protectedBooking) return
     const next: PricingQuote = {
       ...quote,
       updatedAt: new Date().toISOString(),
@@ -61,8 +68,8 @@ export default function PricingCalculator({ reviewQuote }: { reviewQuote?: Prici
   }
 
   async function continueToItinerary() {
-    if (!quote) return
-    const results = (quote.options || []).map(option => ({ option, result: calculate(option, quote.travellers, fx.rates) }))
+    if (!quote || protectedBooking) return
+    const results = (quote.options || []).map(option => ({ option, result: calculate(option, quote.travellers, fx.rates, quoteContext) }))
     if (!results.length || results.some(({ result }) =>
       !result.ready || result.financialIssues.length > 0 || !result.categoryCountsValid || !result.reconciled || result.count < 1)) {
       const issues = results.flatMap(({ result }) => [
@@ -83,7 +90,8 @@ export default function PricingCalculator({ reviewQuote }: { reviewQuote?: Prici
     }
     if (!(await flush())) return
     const prices = {
-      fingerprint: pricingFingerprint(pricedOptions, quote.travellers),
+      fingerprint: pricingFingerprint(pricedOptions, quote.travellers, newQuote ? tripType : undefined),
+      ...(newQuote ? { tripType } : {}),
       savedAt: new Date().toISOString(),
       options: results.map(({ option, result }) => {
         const bundleVisa = result.settings.absorbVisa === true
@@ -128,13 +136,19 @@ export default function PricingCalculator({ reviewQuote }: { reviewQuote?: Prici
       return
     }
     const supabase = createSupabaseBrowserClient()
+    const { data: customer } = await supabase.from('team_queries').select('id,status,trip_type').eq('id', id).maybeSingle()
+    const currentNewQuote = customer && usesNewQuote(customer)
+    if (!customer || currentNewQuote !== newQuote || (newQuote && customer.trip_type !== tripType)) {
+      setMessage('The booking changed. Reload before saving prices.')
+      return
+    }
     const existing = await supabase.from('team_vendor_quotes')
       .select('itinerary,updated_at,options,travellers').eq('id', quoteId).eq('query_id', id).maybeSingle()
     if (existing.error || !existing.data) {
       setMessage(existing.error?.message || 'Unable to load itinerary draft. Run the SQL migration first.')
       return
     }
-    if (pricingFingerprint(existing.data.options, existing.data.travellers) !== prices.fingerprint) {
+    if (pricingFingerprint(existing.data.options, existing.data.travellers, newQuote ? tripType : undefined) !== prices.fingerprint) {
       setMessage('Pricing changed elsewhere. Reload and check the amounts before continuing.')
       return
     }
@@ -186,7 +200,7 @@ export default function PricingCalculator({ reviewQuote }: { reviewQuote?: Prici
           </button>)}
         </nav>}
         {(activeOption ? [activeOption] : []).map(option => {
-          const result = calculate(option, travellers, fx.rates)
+          const result = calculate(option, travellers, fx.rates, quoteContext)
           return (
             <section key={option.id} className={styles.visiblePricingOption}>
               <div className={styles.pricingTitle}>
@@ -194,7 +208,7 @@ export default function PricingCalculator({ reviewQuote }: { reviewQuote?: Prici
                 <Link href={editorHref} onClick={async event => { event.preventDefault(); if (await flush()) router.push(editorHref) }}>Edit supplier costs</Link>
               </div>
               <div className={workspaceStyles.optionLayout}>
-                <PricingOverview readOnly={!!reviewQuote} option={option} result={result} update={patch => updatePricing(option.id, patch)} />
+                <PricingOverview newQuote={newQuote} tripType={tripType} readOnly={!!reviewQuote || protectedBooking} option={option} result={result} update={patch => updatePricing(option.id, patch)} />
               </div>
             </section>
           )
@@ -202,7 +216,7 @@ export default function PricingCalculator({ reviewQuote }: { reviewQuote?: Prici
         {!options.length && <p className={styles.empty}>No package options yet. <Link href={editorHref} onClick={async event => { event.preventDefault(); if (await flush()) router.push(editorHref) }}>Add package options first.</Link></p>}
         <div className={styles.saveBar}>
           <p>Save customer prices for all package options.</p>
-          <button type="button" onClick={() => { void continueToItinerary() }} className={styles.savePrices}>{reviewQuote ? 'Continue to Itinerary Preview →' : 'Save Prices & Continue to Itinerary →'}</button>
+          <button type="button" disabled={protectedBooking} onClick={() => { void continueToItinerary() }} className={styles.savePrices}>{reviewQuote ? 'Continue to Itinerary Preview →' : 'Save Prices & Continue to Itinerary →'}</button>
         </div>
         <p role="status" className={styles.pricingNote}>{message}</p>
 

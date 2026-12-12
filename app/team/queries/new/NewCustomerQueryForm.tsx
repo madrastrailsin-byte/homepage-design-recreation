@@ -1,5 +1,6 @@
 'use client'
 
+import { isProtectedBooking, type TripType } from '@/lib/team/bookingWorkflow'
 import ReturnToDashboard from '@/app/team/ReturnToDashboard'
 import { useRef, useState, type FormEvent } from 'react'
 import { createSupabaseBrowserClient } from '../../../../lib/supabase/browser'
@@ -32,12 +33,14 @@ type ExistingQuery = {
   adults: number
   seniors: number
   child_ages: number[] | null
+  trip_type: TripType | null
 }
 
 export default function NewCustomerQueryPreview({
   initialQuery,
 }: { initialQuery?: ExistingQuery } = {}) {
   const router = useRouter()
+  const protectedBooking = !!initialQuery && isProtectedBooking(initialQuery.id)
   const formRef = useRef<HTMLFormElement>(null)
   const targetTab = useRef<WorkspaceTab>('quotation')
   const [counts, setCounts] = useState({
@@ -49,6 +52,7 @@ export default function NewCustomerQueryPreview({
   const [childAges, setChildAges] = useState<number[]>(initialQuery?.child_ages ?? [])
   const [message, setMessage] = useState('')
   type QueryDetails = {
+    tripType: TripType | null
     customerName: string
     phone: string
     email: string
@@ -88,7 +92,14 @@ export default function NewCustomerQueryPreview({
     const fields = new FormData(event.currentTarget)
     const value = (key: string) => String(fields.get(key) ?? '').trim()
 
+    const tripType = value('tripType')
+    if (!protectedBooking && tripType !== 'domestic' && tripType !== 'international') {
+      setMessage('Select Domestic or International.')
+      return
+    }
+
     const details: QueryDetails = {
+      tripType: tripType === 'domestic' || tripType === 'international' ? tripType : null,
       customerName: `${value('salutation')} ${value('customerName').trim().replace(/^(?:(?:Mr|Mrs|Ms)\.?\s+)+/i, '')}`.trim(),
       phone: value('phone'),
       email: value('email'),
@@ -122,6 +133,7 @@ export default function NewCustomerQueryPreview({
 
       const payload = {
 
+          ...(!protectedBooking ? { trip_type: review.tripType } : {}),
           customer_name: review.customerName,
           phone: review.phone,
           destination: review.destination,
@@ -206,6 +218,15 @@ export default function NewCustomerQueryPreview({
         <form ref={formRef} onSubmit={validateForm} className="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
           <section className="rounded-xl border border-[#d8d5cd] bg-white p-5">
             <h2 className="font-serif text-2xl">Customer Details</h2>
+            <label className="block text-sm font-medium">
+              Trip Type
+              <select name="tripType" className={inputClass} required={!protectedBooking}
+                disabled={protectedBooking} defaultValue={initialQuery?.trip_type ?? ''}>
+                <option value="">Select trip type</option>
+                <option value="domestic">Domestic</option>
+                <option value="international">International</option>
+              </select>
+            </label>
 
             <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
               <label className="text-sm">

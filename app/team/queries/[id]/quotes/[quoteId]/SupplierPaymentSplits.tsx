@@ -7,7 +7,8 @@ import styles from './SupplierPaymentSplits.module.css'
 const inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0 })
 const format = (amount: number) => inr.format(amount / 100)
 
-export function SupplierPaymentService({ name, net, terms, onChange }: {
+export function SupplierPaymentService({ name, net, terms, onChange, domestic = false }: {
+  domestic?: boolean
   name: string
   net: number | null
   terms: SupplierTerms
@@ -83,6 +84,7 @@ export function SupplierPaymentService({ name, net, terms, onChange }: {
                     <td key={tax}>
                       <input className={styles.check} type="checkbox"
                         aria-label={`${tax === 'applyGst' ? 'GST' : 'TCS'} for split ${rowNumber}`}
+                        disabled={domestic && tax === 'applyTcs'}
                         checked={payment[tax] ?? false}
                         onChange={event => {
                           const checked = event.target.checked

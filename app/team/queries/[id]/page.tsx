@@ -23,7 +23,7 @@ export default async function CustomerDetailsPage({
 
   const { data: query } = await supabase
     .from('team_queries')
-    .select('id, customer_name, phone, email, destination, travel_date, number_of_days, hotel_category, infants, children, adults, seniors, child_ages')
+    .select('id, customer_name, phone, email, destination, travel_date, number_of_days, hotel_category, infants, children, adults, seniors, child_ages, trip_type')
     .eq('id', id)
     .maybeSingle()
 

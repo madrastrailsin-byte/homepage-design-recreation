@@ -1,7 +1,8 @@
+import type { TripType } from '@/lib/team/bookingWorkflow'
 import { pricingFingerprint, type PackagePriceLine } from '@/lib/team/itineraryPricing'
 import {
   cashReview, customerAmounts, customerDefaults, paise, paymentTotals,
-  profitAmounts, settlementAmounts, supplierAmounts, usesPreTaxSplits,
+  profitAmounts, settlementAmounts, supplierAmounts, supplierTermsForTrip, usesPreTaxSplits,
   type CustomerTerms, type Recovery, type SupplierTerms, type TaxSettlement,
 } from '@/lib/team/pricingFinance'
 import { calculatePricingCollection, type PricingPayment } from './splitTaxes'
@@ -32,6 +33,9 @@ type Hotel = { id: string; city: string; name: string; stars: string; nights: nu
 export type PricingSettings = {
   showCustomerTaxes?: boolean
   markupPct: string
+  qualifyingTourPackage?: boolean
+  assessedGstRate?: string
+  overseasTcsExemption?: string
   customerTerms?: CustomerTerms
   customerPayments?: PricingPayment[]
   includedCosts?: Record<string, boolean>
@@ -193,7 +197,7 @@ function inferredChildrenWithBed(option: PackageOption, travellers?: Travellers)
   return children
 }
 
-export function calculate(option: PackageOption, travellers: Travellers | undefined, rates: Record<string, number> | null) {
+export function calculate(option: PackageOption, travellers: Travellers | undefined, rates: Record<string, number> | null, quoteContext?: { tripType: TripType | null }) {
   const byCategory: Record<CostCategory, number> = { land: 0, visa: 0, insurance: 0, flight: 0, additional: 0 }
   const byBasis: Record<ActiveBasis, CostAllocation> = {
     group: { base: 0, flights: 0, gst: 0, tcs: 0, flightGst: 0, flightTcs: 0 },
@@ -202,7 +206,23 @@ export function calculate(option: PackageOption, travellers: Travellers | undefi
     childWithoutBed: { base: 0, flights: 0, gst: 0, tcs: 0, flightGst: 0, flightTcs: 0 },
   }
   const settings = { ...DEFAULT_PRICING, ...option.pricing }
+  const domestic = quoteContext?.tripType === 'domestic'
   const markupPct = parsePercent(settings.markupPct)
+  const qualifyingTourPackage = settings.qualifyingTourPackage ?? (option.costs ?? [])
+    .some(cost => cost.category === 'land' && settings.includedCosts?.[cost.id] !== false)
+  const assessedGstRate = settings.assessedGstRate?.trim() ?? ''
+  const gstRate = qualifyingTourPackage ? '5' : assessedGstRate
+  const tcsExemption = settings.overseasTcsExemption?.trim()
+  if (quoteContext) {
+    settings.customerTerms = {
+      ...customerDefaults,
+      gst: { applies: gstRate !== '0', rate: gstRate, exempt: '', basis: qualifyingTourPackage ? 'Qualifying tour package' : 'Assessed service GST rate' },
+      tcs: {
+        applies: quoteContext.tripType === 'international' && qualifyingTourPackage && !tcsExemption,
+        rate: '2', exempt: '', basis: domestic ? 'Domestic trip' : tcsExemption || 'Overseas tour package assessment',
+      },
+    }
+  }
   const validPercentages = markupPct !== null
   const markupApplies: Record<CostCategory, boolean> = {
     land: true,
@@ -229,7 +249,8 @@ export function calculate(option: PackageOption, travellers: Travellers | undefi
       if (settings.includedCosts?.[cost.id] !== false) incompleteRows += 1
       continue
     }
-    supplier.set(cost.id, { ...supplierAmounts(value, cost.supplierTerms), net: paise(value) })
+    const terms = supplierTermsForTrip(cost.supplierTerms, domestic)
+    supplier.set(cost.id, { ...supplierAmounts(value, terms), net: paise(value) })
   }
   const supplierTotals = {
     net: 0, payable: 0, tcs: 0, gst: 0, valid: true,
@@ -243,23 +264,30 @@ export function calculate(option: PackageOption, travellers: Travellers | undefi
     byCategory[cost.category] += net
     supplierTotals.net += charge.net
     supplierTotals.payable += charge.payable
-    supplierTotals.gst += charge.gst
+    supplierTotals.gst += quoteContext ? charge.nonRecoverableGst : charge.gst
     supplierTotals.tcs += charge.tcs
     supplierTotals.valid &&= charge.valid
+    const markedUp = net * (1 + (applies ? (markupPct ?? 0) / 100 : 0))
     rows.push({
       category: cost.category, basis: (cost.pricingBasis ?? 'group') as ActiveBasis, description: cost.description,
-      withMarkup: net * (1 + (applies ? (markupPct ?? 0) / 100 : 0)),
-      supplierTax: (charge.gst + charge.tcs) / 100,
+      withMarkup: quoteContext ? paise(markedUp) / 100 : markedUp,
+      supplierTax: ((quoteContext ? charge.nonRecoverableGst : charge.gst) + charge.tcs) / 100,
     })
   }
   const packageRows = rows.filter(row => row.category !== 'flight')
   const calculatedPackage = packageRows.reduce((sum, row) =>
     sum + (settings.absorbVisa && row.category === 'visa' ? 0 : row.withMarkup), 0)
-  const agreedPackage = settings.agreedPackagePrice ?? calculatedPackage
+  const directExpenses = quoteContext ? Number(settings.directExpenses || 0) : 0
+  const expenseRecovery = Number.isFinite(directExpenses) && directExpenses >= 0 ? directExpenses : 0
+  const agreedPackage = quoteContext ? calculatedPackage + (calculatedPackage > 0 ? expenseRecovery : 0)
+    : settings.agreedPackagePrice ?? calculatedPackage
   const packageScale = calculatedPackage > 0 ? agreedPackage / calculatedPackage : 1
   const originalSellingPrice = agreedPackage + packageRows.reduce((sum, row) => sum + row.supplierTax, 0)
+  const flightMarkupBase = rows.reduce((sum, row) => row.category === 'flight' ? sum + row.withMarkup : sum, 0)
+  const flightScale = quoteContext && calculatedPackage === 0 && flightMarkupBase > 0
+    ? (flightMarkupBase + expenseRecovery) / flightMarkupBase : 1
   const flightsSellingPrice = rows.reduce((sum, row) => row.category === 'flight'
-    ? sum + row.withMarkup + row.supplierTax : sum, 0)
+    ? sum + row.withMarkup * flightScale + row.supplierTax : sum, 0)
   const savedDiscount = settings.discountInr ?? 0
   const discountPaise = Math.round(savedDiscount * 100)
   const discountValid = typeof savedDiscount === 'number' && savedDiscount >= 0
@@ -291,7 +319,7 @@ export function calculate(option: PackageOption, travellers: Travellers | undefi
     const absorbedVisa = row.category === 'visa' && settings.absorbVisa
     const category = absorbedVisa ? 'land' : row.category
     const isFlight = category === 'flight'
-    const beforeDiscount = (absorbedVisa ? 0 : withMarkup * (isFlight ? 1 : packageScale)) + supplierTax
+    const beforeDiscount = (absorbedVisa ? 0 : withMarkup * (isFlight ? flightScale : packageScale)) + supplierTax
     if (category === 'land') landByBasis[basis] += beforeDiscount
     if (category === 'land' || category === 'additional') packageByBasis[basis] += beforeDiscount
     if (category === 'additional') {
@@ -303,7 +331,7 @@ export function calculate(option: PackageOption, travellers: Travellers | undefi
     const rowFlights = isFlight ? beforeDiscount : 0
     allocatedSales += rowBase + rowFlights
     const share = preTaxSales > 0 ? Math.min(1, allocatedSales / preTaxSales) : 0
-    const planned = settings.illustrativePricing && collection?.valid ? collection : customerTax
+    const planned = !quoteContext && settings.illustrativePricing && collection?.valid ? collection : customerTax
     const nextGst = Math.round(planned.gst * share)
     const nextTcs = Math.round(planned.tcs * share)
     const rowGst = (nextGst - allocatedGst) / 100
@@ -357,7 +385,7 @@ export function calculate(option: PackageOption, travellers: Travellers | undefi
   }
   const actualProfit = profit.operating / 100
   const actualMarkup = profit.markup
-  const totalWithFlights = sellingSubtotal + flightsSellingPrice
+  const totalWithFlights = quoteContext ? paise(preTaxSales) / 100 : sellingSubtotal + flightsSellingPrice
   const total = (paise(totalWithFlights) + paise(gst) + paise(tcs)) / 100
   const adults = Math.max(0, Math.floor(travellers?.adults ?? 0))
   const children = Math.max(0, Math.floor(travellers?.children ?? 0))
@@ -439,6 +467,9 @@ export function calculate(option: PackageOption, travellers: Travellers | undefi
   const ready = selected.length > 0 && incompleteRows === 0 && validPercentages && discountValid &&
     Number.isSafeInteger(paise(preTaxSales)) && preTaxSales >= 0
   const financialIssues = [
+    ...(quoteContext && !quoteContext.tripType ? ['Select Domestic or International in Customer Details.'] : []),
+    ...(quoteContext && !qualifyingTourPackage && (!gstRate || parsePercent(gstRate) === null || Number(gstRate) > 100) ? ['Enter the applicable GST rate for this service.'] : []),
+    ...(quoteContext && tcsExemption && !/\p{L}/u.test(tcsExemption) ? ['Enter the basis for overseas TCS exemption.'] : []),
     ...(!supplierTotals.valid ? ['Check supplier tax amounts and payment splits.'] : []),
     ...(!customerTax.valid ? ['Check the quote’s customer tax amounts and exemption basis.'] : []),
     ...(!profit.valid ? ['Check expenses and TCS recovery references and amounts.'] : []),
@@ -464,7 +495,7 @@ export function calculate(option: PackageOption, travellers: Travellers | undefi
     collectionIssues.length === 0 && collection?.reconciled && settings.reconciliationKey === reconciliationKey
   const distributable = eligible ? Math.max(0, profit.projectedCash) : null
   return {
-    byCategory, selected, settings, incompleteRows, validPercentages, ready, financialIssues, collectionIssues, profit, supplier, supplierTotals, collection, collectionBase, paymentMatches, settlement, reconciliationKey, distributable,
+    byCategory, selected, settings, qualifyingTourPackage, incompleteRows, validPercentages, ready, financialIssues, collectionIssues, profit, supplier, supplierTotals, collection, collectionBase, paymentMatches, settlement, reconciliationKey, distributable,
     supplierTotal, taxExclusiveSales, flightsSellingPrice, originalSellingPrice, discount, discountValid, actualProfit, actualMarkup, sellingSubtotal, totalWithFlights,
     gst, tcs, flightGst, flightTcs, total, count, counts, children, childSplitValid, categoryCountsValid,
     packageLines, originalComponents, packagePerPerson, landByBasis, suggestedBase, perPersonPrices, allocatedTotals, expectedTotals, difference, reconciled,

@@ -1,4 +1,6 @@
-import { pricingFingerprint, type PublicPriceSnapshot, type PublicOptionPrice } from './itineraryPricing'
+import { currentPriceSnapshot, type PublicPriceSnapshot, type PublicOptionPrice } from './itineraryPricing'
+
+import type { StoredBookingStatus, TripType } from './bookingWorkflow'
 
 export const itineraryMeals = ['Breakfast', 'Lunch', 'Dinner'] as const
 export type ItineraryMeal = typeof itineraryMeals[number]
@@ -44,7 +46,7 @@ type DraftInput = {
   importantNotes: string; changesMade: string; validityDate: string
   importNeedsReview?: string[]; prices?: PublicPriceSnapshot
 }
-type QueryInput = { customer_name: string; reference: string; destination: string; travel_date: string }
+type QueryInput = { id: string; status: StoredBookingStatus; trip_type: TripType | null; customer_name: string; reference: string; destination: string; travel_date: string }
 type QuoteInput = {
   options: Array<{ id: string; name: string; hotels: Array<PublicHotel & { id: string }> }>
   travellers?: unknown
@@ -96,7 +98,7 @@ export function buildPublicPayload(draft: DraftInput, query: QueryInput, quote: 
   }
 
   if (!quote.options.length) throw new Error('Add package options before publishing.')
-  if (!draft.prices || draft.prices.fingerprint !== pricingFingerprint(quote.options, quote.travellers)) {
+  if (!draft.prices || !currentPriceSnapshot(draft.prices, quote.options, quote.travellers, query)) {
     throw new Error('Customer prices are missing or outdated. Save them again in Pricing Calculator.')
   }
   const prices = draft.prices.options

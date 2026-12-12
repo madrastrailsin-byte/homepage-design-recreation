@@ -23,8 +23,9 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createSupabaseBrowserClient } from '../../lib/supabase/browser'
 
-type QueryStatus = 'Draft' | 'Shared' | 'Confirmed' | 'Dropped' | 'Cancelled'
-const STATUSES: QueryStatus[] = ['Draft', 'Confirmed', 'Cancelled']
+import { bookingStatus, isProtectedBooking, type BookingStatus, type StoredBookingStatus } from '@/lib/team/bookingWorkflow'
+
+const STATUSES: BookingStatus[] = ['Draft', 'Confirmed', 'Completed', 'Cancelled']
 const referenceOrder = new Intl.Collator('en-IN', { numeric: true })
 
 type TeamQuery = {
@@ -39,7 +40,8 @@ type TeamQuery = {
   children: number
   infants: number
   seniors: number
-  status: QueryStatus
+  status: StoredBookingStatus
+  trip_completed_on: string | null
   is_test: boolean
   created_at: string
   updated_at: string
@@ -222,7 +224,7 @@ export default function DashboardClient({
   const reload = useCallback(async () => {
     const [queryResult, memberResult] = await Promise.all([
       supabase.from('team_queries')
-        .select('id,reference,owner_id,customer_name,phone,destination,travel_date,adults,children,infants,seniors,status,created_at,updated_at,is_test')
+        .select('id,reference,owner_id,customer_name,phone,destination,travel_date,adults,children,infants,seniors,status,created_at,updated_at,is_test,trip_completed_on')
         .order('updated_at', { ascending: false }),
       supabase.from('team_members')
         .select('user_id,username,role')
@@ -249,9 +251,7 @@ export default function DashboardClient({
   const visible = useMemo(() => {
     const term = search.trim().toLowerCase()
     return queries.filter(query => {
-      if (filter === 'Draft') {
-        if (!['Draft', 'Shared'].includes(query.status)) return false
-      } else if (filter !== 'All' && query.status !== filter) return false
+      if (filter !== 'All' && bookingStatus(query) !== filter) return false
       if (!term) return true
       return [query.customer_name, query.reference, query.destination, query.phone]
         .some(value => value?.toLowerCase().includes(term))
@@ -264,7 +264,7 @@ export default function DashboardClient({
     [members]
   )
 
-  async function updateQuery(id: string, patch: { status?: QueryStatus; owner_id?: string }) {
+  async function updateQuery(id: string, patch: { status?: StoredBookingStatus; trip_completed_on?: string | null; owner_id?: string }) {
     if (busyId) return
     setBusyId(id)
     setMessage('')
@@ -274,6 +274,7 @@ export default function DashboardClient({
         .from('team_queries')
         .update({ ...patch, updated_at: new Date().toISOString() })
         .eq('id', id)
+        .eq('updated_at', queries.find(query => query.id === id)?.updated_at ?? '')
         .select('id')
         .maybeSingle()
 
@@ -446,13 +447,14 @@ export default function DashboardClient({
               {([
                 ['Total Queries', businessQueries.length],
                 ['In Follow-up', businessQueries.filter(q => q.status === 'Draft' || q.status === 'Shared').length],
-                ['Confirmed', businessQueries.filter(q => q.status === 'Confirmed').length],
+                ['Confirmed', businessQueries.filter(q => bookingStatus(q) === 'Confirmed').length],
+                ['Completed', businessQueries.filter(q => bookingStatus(q) === 'Completed').length],
 
                 ['Cancelled', businessQueries.filter(q => q.status === 'Cancelled').length],
               ] as const).map(([label, count], index) => (
                 <div key={label} className={styles.kpi} data-kpi={index}>
                   {(() => {
-                    const Icon = [ClipboardList, Share2, CircleCheck, CalendarX][index]
+                    const Icon = [ClipboardList, Share2, CircleCheck, CircleCheck, CalendarX][index]
                     return <Icon size={31} strokeWidth={1.8} aria-hidden="true" />
                   })()}
                   <span className={`font-sans text-[29px] leading-none tabular-nums ${index === 1 ? '' : ''}`}>{count}</span>
@@ -571,12 +573,23 @@ export default function DashboardClient({
                             <select
                               aria-label={`Status for ${query.reference}`}
                               data-status={query.status}
-                              value={query.status === 'Shared' ? 'Draft' : query.status}
-                              disabled={busyId !== null}
-                              onChange={event => void updateQuery(query.id, { status: event.target.value as QueryStatus })}
+                              value={bookingStatus(query)}
+                              disabled={busyId !== null || isProtectedBooking(query.id)}
+                              onChange={event => {
+                                const status = event.target.value as BookingStatus
+                                if (status === 'Completed') {
+                                  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format(new Date())
+                                  void updateQuery(query.id, { trip_completed_on: today })
+                                } else {
+                                  void updateQuery(query.id, { status, trip_completed_on: null })
+                                }
+                              }}
                               className={`h-[29px] w-full max-w-[126px] rounded-full border px-2 text-[12px] font-semibold outline-none  disabled:opacity-50 ${query.status === 'Shared' ? '  ' : query.status === 'Confirmed' ? '  ' : query.status === 'Dropped' ? '  ' : query.status === 'Cancelled' ? '  ' : '  '}`}
                             >
-                              {query.status === 'Dropped' && <option value="Dropped" disabled>Dropped</option>}{STATUSES.map(status => <option key={status} value={status}>{status === 'Draft' ? 'In Follow-up' : status}</option>)}
+                              {query.status === 'Dropped' && <option value="Dropped" disabled>Dropped</option>}{STATUSES.map(status => <option key={status} value={status}
+                                disabled={status === 'Completed' && query.status !== 'Confirmed'}>
+                                {status === 'Draft' ? 'In Follow-up' : status}
+                              </option>)}
                             </select>
                           </td>
                           <td className="whitespace-nowrap px-3 py-1 text-[12px] ">{activityLabel(query.updated_at)}</td>
